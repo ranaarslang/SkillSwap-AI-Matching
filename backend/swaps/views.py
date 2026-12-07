@@ -438,13 +438,17 @@ def profile_detail(request, user_id):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def search_users(request):
-    """Directory search: find any student by name/username.
+    """Directory search: find any student by name/username — or by skill.
 
     The dashboard's navbar search only filters the matches/community
     lists loaded at login, so a friend who signed up later (or with no
     skill overlap) is unfindable there. This is a live server-side
     search over all student accounts: first/last name or username,
-    icontains. Excludes the caller and staff accounts; capped at 20.
+    icontains — plus the skills they teach or want to learn (Round 10b:
+    the search box promises "Search people, skills…", so searching a
+    skill such as "Python" must find the students who teach or learn
+    it, not return an empty list). Excludes the caller and staff
+    accounts; capped at 20.
     """
     q = (request.query_params.get("q") or "").strip()
     if len(q) < 2:
@@ -459,7 +463,9 @@ def search_users(request):
             Q(first_name__icontains=q)
             | Q(last_name__icontains=q)
             | Q(username__icontains=q)
+            | Q(skills__skill_name__icontains=q)
         )
+        .distinct()
         .order_by("username")[:20]
     )
     profiles = [Profile.objects.get_or_create(user=u)[0] for u in qs]

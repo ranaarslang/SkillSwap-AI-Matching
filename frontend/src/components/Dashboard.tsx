@@ -181,7 +181,13 @@ function DirectoryCard({
 
 export default function Dashboard(props: Props) {
   const { matches, community, searchQuery, onClearSearch } = props
-  const [cityFilter, setCityFilter] = useState('All cities')
+  // Location filter is free text (Round 10b), NOT a dropdown of the
+  // cities the loaded profiles happen to have: that dropdown only ever
+  // listed the handful of cities current users live in (4 live), which
+  // reads as a truncated location list. City is free text in the
+  // profile, so no complete per-country city list exists to offer;
+  // typing filters by city substring, so any city works.
+  const [cityFilter, setCityFilter] = useState('')
   // Live directory search: the navbar search above only filters the
   // matches/community lists loaded at login, so a friend who signed up
   // later (or with no skill overlap) is unfindable there. This queries
@@ -189,14 +195,6 @@ export default function Dashboard(props: Props) {
   const [dirResults, setDirResults] = useState<Profile[] | null>(null)
   const [dirLoading, setDirLoading] = useState(false)
   const dirSeq = useRef(0)
-
-  const cities = useMemo(() => {
-    const set = new Set<string>()
-    ;[...matches, ...community].forEach((p) => {
-      if (p.location) set.add(p.location)
-    })
-    return [...set].sort()
-  }, [matches, community])
 
   const q = searchQuery.trim().toLowerCase()
 
@@ -227,8 +225,9 @@ export default function Dashboard(props: Props) {
     }, 300)
     return () => window.clearTimeout(timer)
   }, [searchQuery])
+  const cityQ = cityFilter.trim().toLowerCase()
   const applyFilters = (list: MatchProfile[]) =>
-    list.filter((m) => (!q || matchesQuery(m, q)) && (cityFilter === 'All cities' || m.location === cityFilter))
+    list.filter((m) => (!q || matchesQuery(m, q)) && (!cityQ || (m.location || '').toLowerCase().includes(cityQ)))
   const filteredMatches = useMemo(() => applyFilters(matches), [matches, q, cityFilter])
   const filteredCommunity = useMemo(() => applyFilters(community), [community, q, cityFilter])
   const totalResults = filteredMatches.length + filteredCommunity.length
@@ -261,20 +260,23 @@ export default function Dashboard(props: Props) {
         </div>
       )}
 
-      {/* Location filter */}
+      {/* Location filter — free-text city filter (see note at cityFilter). */}
       <div className="flex flex-wrap items-center gap-3">
         <label htmlFor="city-filter" className="text-sm font-semibold text-slate-600">Location</label>
-        <select
+        <input
           id="city-filter"
+          type="text"
           value={cityFilter}
           onChange={(e) => setCityFilter(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/15"
-        >
-          <option value="All cities">All cities</option>
-          {cities.map((c) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </select>
+          placeholder="Filter by city…"
+          autoComplete="off"
+          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/15"
+        />
+        {cityQ && (
+          <button onClick={() => setCityFilter('')} className="text-sm font-semibold text-indigo-600 hover:underline">
+            Clear city filter
+          </button>
+        )}
         {q && (
           <span className="rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-800 ring-1 ring-inset ring-indigo-100">
             {totalResults} result{totalResults === 1 ? '' : 's'} for &lsquo;{searchQuery.trim()}&rsquo;
@@ -291,7 +293,7 @@ export default function Dashboard(props: Props) {
           {dirLoading ? (
             <p className="text-sm text-slate-500">Searching people…</p>
           ) : dirResults !== null && dirResults.length === 0 ? (
-            <p className="rounded-xl bg-white p-4 text-sm text-slate-500 ring-1 ring-slate-200">No people match &lsquo;{searchQuery.trim()}&rsquo;. Try another name or username.</p>
+            <p className="rounded-xl bg-white p-4 text-sm text-slate-500 ring-1 ring-slate-200">No people match &lsquo;{searchQuery.trim()}&rsquo;. Try another name, username or skill.</p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {(dirResults ?? []).map((p) => (
