@@ -1372,7 +1372,7 @@ The owner forgot the live admin password. Render Shell is paid-only on the Free 
 
 ### Verification (round 9b, 2026-12-07)
 - **Local (SQLite):** `makemigrations --check` clean; migration 0008 applies cleanly; with the env var set, `check_password` on the temp password → True; local admin then restored to `demo1234` (check True). No-op path verified: re-applying 0008 with the env var unset leaves the existing password untouched (`demo1234` still valid).
-- **Live verification:** pending at the time of writing — Render auto-deploy from the push, then `POST /api/auth/login/` as `admin` with the temporary password (see deploy log for the HTTP result).
+- **Live verification (2026-12-07 ~19:35 PKT):** Render auto-deployed the push and ran migration 0008. Live `POST /api/auth/login/` as `admin` with the temporary password → **HTTP 200 with access/refresh JWTs** on the first attempt — the reset is confirmed working. The owner must now log in with the temporary password, change it immediately via Change Password, and remove the `SKILLSWAP_ADMIN_TEMP_PASSWORD` env var from the Render service.
 
 ## Quality audit (round 3c, 2026-11-11) — traceability + clean-clone run
 
