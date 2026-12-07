@@ -1362,6 +1362,18 @@ The user rejected the Round 7 student restyle as too loose an interpretation of 
 - **Deploy:** commit `TBD` (6 files), pushed to `main` (`ranaarslang/SkillSwap-AI-Matching`). Commit contains Round 9 only (Round 8 was already committed + pushed as `4a1fece`/`0aada11`).
 - **Live verification (2026-12-07):** Render auto-deployed both services. Live frontend serves bundle `TBD` (same hash as the local production build); live `POST /api/auth/login/` as demo student **maya** → 200. **Live visual screenshots are impossible from this VM (Playwright cannot open external HTTPS) and live admin login is not possible (password is the user's own) — the user must check live themselves: student as maya/demo1234, admin with own login. Mobile profile-menu phone fit is still only locally verified (open item, unchanged).**
 
+## Round 9b — one-time admin password recovery via env-var data migration (2026-12-07)
+
+The owner forgot the live admin password. Render Shell is paid-only on the Free plan and the GitHub sign-in route to the Render dashboard was blocked (saved GitHub login rejected 4x, "Incorrect username or password"), so the reset went through a data migration instead — the free route, since deploys already run migrations (verified: 0007 applied live during Round 8).
+
+### What changed
+- `backend/swaps/migrations/0008_admin_temp_password_recovery.py` (new, commit `c0994ab`, only file in the commit — no frontend files touched): `RunPython` data migration that reads `SKILLSWAP_ADMIN_TEMP_PASSWORD` from the environment (the value is set as a Render env var on the live backend service and is never committed, logged, or stored in any file). When the env var is present it resets the live `admin` user's password from it via `make_password` (historical migration models have no `set_password()`). When the env var is empty/missing it is a no-op, so future deploys after the env var is removed are unaffected. Reverse migration is a deliberate no-op (passwords cannot be un-reset).
+- The owner must log in with the temporary password and change it immediately via Change Password inside the app; the `SKILLSWAP_ADMIN_TEMP_PASSWORD` env var should then be removed from the Render service.
+
+### Verification (round 9b, 2026-12-07)
+- **Local (SQLite):** `makemigrations --check` clean; migration 0008 applies cleanly; with the env var set, `check_password` on the temp password → True; local admin then restored to `demo1234` (check True). No-op path verified: re-applying 0008 with the env var unset leaves the existing password untouched (`demo1234` still valid).
+- **Live verification:** pending at the time of writing — Render auto-deploy from the push, then `POST /api/auth/login/` as `admin` with the temporary password (see deploy log for the HTTP result).
+
 ## Quality audit (round 3c, 2026-11-11) — traceability + clean-clone run
 
 - `TRACEABILITY.md` (committed with this round): every SRS REQ-01–05 +
