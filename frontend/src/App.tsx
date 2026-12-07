@@ -529,7 +529,9 @@ export default function App() {
   // Student sidebar groups — the reference's grouped nav, with SkillSwap's
   // own destinations. Every item navigates somewhere real: the four tabs,
   // Find People (dashboard + focus the sidebar search), My Sessions (the
-  // sessions list inside the Chat Hub), Change Password and Log out.
+  // sessions list inside the Chat Hub), Change Password and Log out — plus,
+  // for staff users only, Admin Console (the way back from the student
+  // view; see the Account group below).
   const studentNavGroups: StudentNavGroup[] = [
     {
       heading: 'Dashboard',
@@ -555,7 +557,16 @@ export default function App() {
     {
       heading: 'Account',
       items: [
-        { id: 'change-password', label: 'Change Password', Icon: IconShield, onClick: openChangePassword },
+        // Staff only: the way back to the Admin Console from the student
+        // view. Before this, the staff "Admin" entry existed ONLY in the
+        // mobile-only bottom nav (visibleTabs), so on desktop an admin
+        // who used "Back to student app" had no way back — a dead end
+        // (the student view has no top header to carry a switcher).
+        // Non-staff students never see this row.
+        ...(user?.is_staff
+          ? [{ id: 'admin', label: 'Admin Console', Icon: IconShield, onClick: () => setTab('admin'), active: tab === 'admin' } as StudentNavItem]
+          : []),
+        { id: 'change-password', label: 'Change Password', Icon: IconKey, onClick: openChangePassword },
         { id: 'logout', label: 'Log out', Icon: IconLogout, onClick: () => void handleLogout(), accent: 'red' },
       ],
     },
