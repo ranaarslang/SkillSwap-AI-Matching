@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { AdminAnalytics, AdminStats, AdminUser, ChatMessage, SessionItem, UserReport } from '../api'
+import type { AdminAnalytics, AdminStats, AdminUser, ChatMessage, PasswordResetRequest, SessionItem, UserReport } from '../api'
 import { api, ApiError, displayName, formatLocation } from '../api'
-import { Avatar, IconCalendar, IconChart, IconFlag, IconStar, IconUsers } from './ui'
+import { Avatar, IconCalendar, IconChart, IconFlag, IconKey, IconStar, IconUsers } from './ui'
 import type { AdminTab } from './AdminPanel'
 
 /** CRM Dashboard overview (user-chosen reference, 2026-12-07) — the
@@ -16,6 +16,8 @@ interface Props {
   users: AdminUser[]
   sessions: SessionItem[]
   approvals: ChatMessage[]
+  /** Round 8: forgot-password requests waiting in the queue. */
+  passwordResets: PasswordResetRequest[]
   loading: boolean
   onTabChange: (t: AdminTab) => void
   onViewUser: (id: number) => void
@@ -179,7 +181,7 @@ function TrendChip({ delta, versus }: { delta: number | null; versus: string }) 
   )
 }
 
-export default function AdminDashboard({ stats, users, sessions, approvals, loading, onTabChange, onViewUser, onDecideApproval }: Props) {
+export default function AdminDashboard({ stats, users, sessions, approvals, passwordResets, loading, onTabChange, onViewUser, onDecideApproval }: Props) {
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null)
   const [openReports, setOpenReports] = useState<number | null>(null)
 
@@ -249,6 +251,9 @@ export default function AdminDashboard({ stats, users, sessions, approvals, load
     : []
 
   const tasks: { label: string; tab: AdminTab; due: string; Icon: (p: { className?: string }) => JSX.Element; circle: string }[] = []
+  const pendingResets = passwordResets.filter((r) => r.status === 'pending').length
+  if (pendingResets > 0)
+    tasks.push({ label: `${pendingResets} password reset request${pendingResets === 1 ? '' : 's'} waiting`, tab: 'password-resets', due: 'Today', Icon: IconKey, circle: 'bg-amber-100 text-amber-600' })
   if (approvals.length > 0)
     tasks.push({ label: `Review ${approvals.length} pending message approval${approvals.length === 1 ? '' : 's'}`, tab: 'approvals', due: 'Today', Icon: IconFlag, circle: 'bg-amber-100 text-amber-600' })
   if (pendingSessions > 0)
@@ -264,6 +269,25 @@ export default function AdminDashboard({ stats, users, sessions, approvals, load
 
   return (
     <div className="space-y-4">
+      {/* Round 8: password reset requests need an admin — surface them
+          at the top of the dashboard, not buried in a tab. */}
+      {pendingResets > 0 && (
+        <button
+          onClick={() => onTabChange('password-resets')}
+          className="flex w-full items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-left shadow-sm transition hover:bg-amber-100/70"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+            <IconKey className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-amber-900">
+              {pendingResets} student{pendingResets === 1 ? '' : 's'} forgot their password
+            </span>
+            <span className="block text-xs text-amber-700">Generate a temporary password and share it with them — open the Password Resets queue.</span>
+          </span>
+          <span className="shrink-0 text-sm font-bold text-amber-800">Review →</span>
+        </button>
+      )}
       {/* Stat cards — CRM style: icon circle + big number + trend chip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[

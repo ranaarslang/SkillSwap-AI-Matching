@@ -16,6 +16,23 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
   const isAdmin = variant === 'admin'
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [step, setStep] = useState<1 | 2>(1)
+  // Round 8: forgot-password views. The reset link lands here as
+  // #/reset-password/<uidb64>/<token> — read from the hash on mount,
+  // so no App.tsx routing change is needed.
+  const [resetParams, setResetParams] = useState<{ uidb64: string; token: string } | null>(() => {
+    const m = window.location.hash.match(/^#\/reset-password\/([^/]+)\/([^/]+)$/)
+    return m ? { uidb64: m[1], token: m[2] } : null
+  })
+  const [view, setView] = useState<'auth' | 'forgot' | 'reset'>(() => {
+    return window.location.hash.startsWith('#/reset-password/') ? 'reset' : 'auth'
+  })
+  const [forgotIdentifier, setForgotIdentifier] = useState('')
+  const [forgotMode, setForgotMode] = useState<'email' | 'queue' | 'manual' | ''>('')
+  const [forgotDetail, setForgotDetail] = useState('')
+  const [emailConfigured, setEmailConfigured] = useState<boolean | null>(null)
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [resetDone, setResetDone] = useState(false)
   const [emailOrUsername, setEmailOrUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -85,6 +102,80 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
     } finally {
       setBusy(false)
     }
+  }
+
+  // Round 8: forgot password. The server answers with a `mode` that
+  // says which path applies — the UI never guesses and never claims
+  // an email was sent when it was not.
+  async function openForgot() {
+    setError('')
+    setForgotMode('')
+    setForgotDetail('')
+    setView('forgot')
+    try {
+      const s = await api.getPasswordResetStatus()
+      setEmailConfigured(s.email_configured)
+    } catch {
+      setEmailConfigured(null)
+    }
+  }
+
+  async function submitForgot(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    if (!forgotIdentifier.trim()) return
+    setBusy(true)
+    try {
+      const res = await api.requestPasswordReset(forgotIdentifier.trim())
+      setForgotMode(res.mode)
+      setForgotDetail(res.detail)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.detail : 'Something went wrong. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function submitReset(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    if (newPassword.length < 6) {
+      setError('New password must be at least 6 characters.')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setError('The two passwords do not match.')
+      return
+    }
+    if (!resetParams) {
+      setError('This reset link is incomplete. Ask for a new one from the login screen.')
+      return
+    }
+    setBusy(true)
+    try {
+      const res = await api.confirmPasswordReset({
+        uidb64: resetParams.uidb64,
+        token: resetParams.token,
+        new_password: newPassword,
+      })
+      setForgotDetail(res.detail)
+      setResetDone(true)
+      window.location.hash = ''
+    } catch (err) {
+      setError(err instanceof ApiError ? err.detail : 'Something went wrong. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function backToLogin() {
+    setView('auth')
+    setMode('login')
+    setError('')
+    setForgotMode('')
+    setForgotDetail('')
+    setResetDone(false)
+    window.location.hash = isAdmin ? '#/admin-login' : ''
   }
 
   const inputCls = isAdmin ? 'input-dark' : 'input'
@@ -172,7 +263,7 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
                   </div>
                 </div>
               </div>
-            ) : (
+            ) : view === 'auth' ? (
               <div className="flex rounded-lg bg-slate-100 p-1" role="tablist">
                 <button
                   type="button"
@@ -193,9 +284,9 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
                   Sign up
                 </button>
               </div>
-            )}
+            ) : null}
 
-            {mode === 'signup' && (
+            {view === 'auth' && mode === 'signup' && (
               <ol className="mt-5 flex items-center gap-2 text-xs font-semibold" aria-label="Sign-up progress">
                 <li className={`flex items-center gap-1.5 ${step >= 1 ? 'text-indigo-700' : 'text-slate-400'}`}>
                   <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${step >= 1 ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-500'}`}>1</span>
@@ -209,6 +300,8 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
               </ol>
             )}
 
+            {view === 'auth' && (
+              <>
             {mode === 'login' ? (
               <form onSubmit={submit} className="mt-6 space-y-4">
                 <div>
@@ -218,6 +311,15 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
                 <div>
                   <label className={labelCls} htmlFor="password">Password</label>
                   <input id="password" type="password" className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" placeholder="••••••••" />
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={openForgot}
+                    className={`text-sm font-semibold ${isAdmin ? 'text-[var(--adm-accent)] hover:text-[var(--adm-accent-text)]' : 'text-indigo-600 hover:text-indigo-700'}`}
+                  >
+                    Forgot password?
+                  </button>
                 </div>
                 {error && (
                   <div role="alert" className={alertCls}>{error}</div>
@@ -299,6 +401,96 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
                   </button>
                 </div>
               </form>
+            )}
+              </>
+            )}
+
+            {/* Round 8: forgot password — same card, both login screens. */}
+            {view === 'forgot' && (
+              <div className="mt-6 space-y-4">
+                <div>
+                  <h2 className={`text-xl font-extrabold tracking-tight ${isAdmin ? 'text-[var(--adm-text)]' : 'text-slate-900'}`}>Forgot password?</h2>
+                  <p className={`mt-1 text-sm ${isAdmin ? 'text-[var(--adm-text-dim)]' : 'text-slate-500'}`}>
+                    {emailConfigured === false
+                      ? 'Email reset is not set up on this platform yet — your request goes to the admin, who will send you a temporary password.'
+                      : 'Enter the email or username of your account and we will send you a way back in.'}
+                  </p>
+                </div>
+                {forgotMode === '' ? (
+                  <form onSubmit={submitForgot} className="space-y-4">
+                    <div>
+                      <label className={labelCls} htmlFor="forgot-identifier">Email or username</label>
+                      <input id="forgot-identifier" className={inputCls} value={forgotIdentifier} onChange={(e) => setForgotIdentifier(e.target.value)} required autoComplete="username" placeholder="you@university.edu" />
+                    </div>
+                    {error && (
+                      <div role="alert" className={alertCls}>{error}</div>
+                    )}
+                    <button type="submit" disabled={busy} className={isAdmin ? 'btn-admin w-full' : 'btn-primary w-full'}>
+                      {busy ? 'Please wait…' : 'Send reset instructions'}
+                    </button>
+                  </form>
+                ) : (
+                  <div className="space-y-4">
+                    <div role="status" className={`rounded-lg px-3 py-2.5 text-sm ring-1 ring-inset ${isAdmin ? 'bg-[var(--adm-accent-soft)] text-[var(--adm-accent-text)] ring-[var(--adm-accent-ring)]' : 'bg-indigo-50 text-indigo-800 ring-indigo-200'}`}>
+                      {forgotDetail}
+                    </div>
+                    {forgotMode === 'manual' && (
+                      <div className={`rounded-xl border px-3.5 py-3 text-sm shadow-sm ${isAdmin ? 'border-[var(--adm-border)] bg-[var(--adm-surface-2)] text-[var(--adm-text-dim)]' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
+                        <p className="font-semibold text-inherit">How the owner resets a staff password</p>
+                        <p className="mt-1">Only the site owner can reset a staff password — there is no other admin to approve it. On the server, run:</p>
+                        <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs leading-relaxed text-slate-100">cd backend{'\n'}python manage.py changepassword admin</pre>
+                        <p className="mt-2">Then type a new password when asked. To enable emailed reset links instead, set up SMTP on the backend (a Gmail app password in the Render env vars) and make sure the admin account has a real email address.</p>
+                      </div>
+                    )}
+                    {forgotMode === 'queue' && (
+                      <p className={`text-sm ${isAdmin ? 'text-[var(--adm-text-dim)]' : 'text-slate-500'}`}>Once the admin sends your temporary password, log in with it and change it from your profile — a temporary password is only for getting back in.</p>
+                    )}
+                  </div>
+                )}
+                <button type="button" onClick={backToLogin} className={`text-sm font-semibold ${isAdmin ? 'text-[var(--adm-accent)] hover:text-[var(--adm-accent-text)]' : 'text-indigo-600 hover:text-indigo-700'}`}>
+                  ← Back to login
+                </button>
+              </div>
+            )}
+
+            {/* Round 8: completing an emailed reset link. */}
+            {view === 'reset' && (
+              <div className="mt-6 space-y-4">
+                <div>
+                  <h2 className={`text-xl font-extrabold tracking-tight ${isAdmin ? 'text-[var(--adm-text)]' : 'text-slate-900'}`}>Choose a new password</h2>
+                  <p className={`mt-1 text-sm ${isAdmin ? 'text-[var(--adm-text-dim)]' : 'text-slate-500'}`}>This link works once — after you set a new password it stops working.</p>
+                </div>
+                {resetDone ? (
+                  <div className="space-y-4">
+                    <div role="status" className={`rounded-lg px-3 py-2.5 text-sm ring-1 ring-inset ${isAdmin ? 'bg-[var(--adm-accent-soft)] text-[var(--adm-accent-text)] ring-[var(--adm-accent-ring)]' : 'bg-indigo-50 text-indigo-800 ring-indigo-200'}`}>
+                      {forgotDetail || 'Password changed. You can now log in with your new password.'}
+                    </div>
+                    <button type="button" onClick={backToLogin} className={isAdmin ? 'btn-admin w-full' : 'btn-primary w-full'}>
+                      Back to login
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={submitReset} className="space-y-4">
+                    <div>
+                      <label className={labelCls} htmlFor="reset-new-password">New password</label>
+                      <input id="reset-new-password" type="password" className={inputCls} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} autoComplete="new-password" placeholder="At least 6 characters" />
+                    </div>
+                    <div>
+                      <label className={labelCls} htmlFor="reset-confirm-password">Confirm new password</label>
+                      <input id="reset-confirm-password" type="password" className={inputCls} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={6} autoComplete="new-password" placeholder="Repeat the new password" />
+                    </div>
+                    {error && (
+                      <div role="alert" className={alertCls}>{error}</div>
+                    )}
+                    <button type="submit" disabled={busy} className={isAdmin ? 'btn-admin w-full' : 'btn-primary w-full'}>
+                      {busy ? 'Please wait…' : 'Set new password'}
+                    </button>
+                    <button type="button" onClick={backToLogin} className={`w-full text-center text-sm font-semibold ${isAdmin ? 'text-[var(--adm-accent)] hover:text-[var(--adm-accent-text)]' : 'text-indigo-600 hover:text-indigo-700'}`}>
+                      ← Back to login
+                    </button>
+                  </form>
+                )}
+              </div>
             )}
 
             {isAdmin ? (

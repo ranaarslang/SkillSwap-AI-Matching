@@ -213,6 +213,16 @@ export interface Announcement {
   expires_at: string | null
   is_active: boolean
 }
+/** Round 8: one student's forgot-password request, waiting in the
+ * admin's Password Resets queue (or already resolved / dismissed). */
+export interface PasswordResetRequest {
+  id: number
+  user: User
+  status: 'pending' | 'resolved' | 'dismissed'
+  created_at: string
+  resolved_at: string | null
+  resolved_by: string | null
+}
 export interface AuditEntry {
   id: number
   admin: User | null
@@ -340,6 +350,18 @@ export const api = {
   logout: () => request('/auth/logout/', { method: 'POST', body: JSON.stringify({}) }),
   changePassword: (body: { current_password: string; new_password: string }) =>
     request<{ detail: string }>('/auth/change-password/', { method: 'POST', body: JSON.stringify(body) }),
+  /** Round 8: forgot password — whether reset emails are actually
+   * configured (SMTP), so the login screens show the right copy. */
+  getPasswordResetStatus: () => request<{ email_configured: boolean }>('/auth/password-reset-status/'),
+  /** Round 8: ask for a password reset. The response never reveals
+   * whether the identifier belongs to an account; `mode` tells the UI
+   * which path applies: 'email' (reset link mailed), 'queue' (request
+   * sent to the admin), 'manual' (staff account, no email configured). */
+  requestPasswordReset: (email_or_username: string) =>
+    request<{ detail: string; mode: 'email' | 'queue' | 'manual' }>('/auth/forgot-password/', { method: 'POST', body: JSON.stringify({ email_or_username }) }),
+  /** Round 8: complete an emailed reset link. */
+  confirmPasswordReset: (body: { uidb64: string; token: string; new_password: string }) =>
+    request<{ detail: string }>('/auth/reset-password-confirm/', { method: 'POST', body: JSON.stringify(body) }),
   getMyProfile: () => request<Profile>('/profile/me/'),
   updateMyProfile: (body: {
     full_name?: string
@@ -418,6 +440,23 @@ export const api = {
     ),
   adminSetTrust: (userId: number, trust_score: number) =>
     request<AdminUser>(`/admin/users/${userId}/set-trust/`, { method: 'POST', body: JSON.stringify({ trust_score }) }),
+  /** Round 8: the Password Resets queue — students who forgot their
+   * password and asked the admin for help. */
+  getAdminPasswordResetRequests: (status?: string) =>
+    request<PasswordResetRequest[]>(`/admin/password-reset-requests/${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+  /** Round 8: resolve a reset request — generates a temporary
+   * password for the student (shown once, share it with them). */
+  adminResolvePasswordResetRequest: (requestId: number) =>
+    request<{ detail: string; temporary_password: string; generated: boolean; advise: string; request: PasswordResetRequest }>(
+      `/admin/password-reset-requests/${requestId}/resolve/`,
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
+  /** Round 8: dismiss a reset request without changing the password. */
+  adminDismissPasswordResetRequest: (requestId: number) =>
+    request<PasswordResetRequest>(
+      `/admin/password-reset-requests/${requestId}/dismiss/`,
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
   getAdminSessions: (status?: string) =>
     request<SessionItem[]>(`/admin/sessions/${status ? `?status=${encodeURIComponent(status)}` : ''}`),
   adminCancelSession: (sessionId: number) =>

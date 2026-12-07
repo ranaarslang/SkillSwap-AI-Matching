@@ -21,6 +21,8 @@ _PATTERNS = [
     (r"^/api/admin/messages/(?P<id>\d+)/$", "message.delete", "message"),
     (r"^/api/admin/message-approvals/(?P<id>\d+)/approve/$", "message.approve", "message"),
     (r"^/api/admin/message-approvals/(?P<id>\d+)/reject/$", "message.reject", "message"),
+    (r"^/api/admin/password-reset-requests/(?P<id>\d+)/resolve/$", "password_reset.resolve", "password_reset"),
+    (r"^/api/admin/password-reset-requests/(?P<id>\d+)/dismiss/$", "password_reset.dismiss", "password_reset"),
     (r"^/api/admin/reports/(?P<id>\d+)/resolve/$", "report.resolve", "report"),
     (r"^/api/admin/skills/$", "skill.add", "skill"),
     (r"^/api/admin/skills/(?P<id>\d+)/$", "skill.rename_or_remove", "skill"),

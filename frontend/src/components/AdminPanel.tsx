@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AdminStats, AdminUser, ChatMessage, MatchProfile, Review, SessionItem, User } from '../api'
+import type { AdminStats, AdminUser, ChatMessage, MatchProfile, PasswordResetRequest, Review, SessionItem, User } from '../api'
 import { api, ApiError, displayName, formatLocation } from '../api'
 import { Avatar, Chip, StatusBadge } from './ui'
 import AdminUserDetail from './AdminUserDetail'
@@ -18,7 +18,7 @@ import AdminExport from './AdminExport'
  * AdminTheme survives only as a type so AuthScreen's prop stays
  * valid. */
 export type AdminTheme = 'crm'
-export type AdminTab = 'dashboard' | 'users' | 'sessions' | 'reviews' | 'approvals' | 'reports' | 'skills' | 'analytics' | 'announcements' | 'audit' | 'export'
+export type AdminTab = 'dashboard' | 'users' | 'sessions' | 'reviews' | 'approvals' | 'password-resets' | 'reports' | 'skills' | 'analytics' | 'announcements' | 'audit' | 'export'
 
 interface Props {
   currentUserId: number
@@ -45,6 +45,12 @@ export default function AdminPanel({ currentUserId, tab: controlledTab, onTabCha
   const [sessions, setSessions] = useState<SessionItem[]>([])
   const [reviews, setReviews] = useState<Review[]>([])
   const [approvals, setApprovals] = useState<ChatMessage[]>([])
+  // Round 8: Password Resets queue — students who forgot their
+  // password. `tempPassword` is shown once after a resolve; it is
+  // never stored anywhere else.
+  const [passwordResets, setPasswordResets] = useState<PasswordResetRequest[]>([])
+  const [tempPassword, setTempPassword] = useState<{ username: string; password: string } | null>(null)
+  const [busyResetId, setBusyResetId] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [loading, setLoading] = useState(true)
@@ -72,22 +78,32 @@ export default function AdminPanel({ currentUserId, tab: controlledTab, onTabCha
     }
   }, [])
 
+  const loadPasswordResets = useCallback(async () => {
+    try {
+      setPasswordResets(await api.getAdminPasswordResetRequests())
+    } catch {
+      /* keep old list; error shown on full load */
+    }
+  }, [])
+
   const loadAll = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
-      const [s, u, sess, r, a] = await Promise.all([
+      const [s, u, sess, r, a, pr] = await Promise.all([
         api.getAdminStats(),
         api.getAdminUsers(),
         api.getAdminSessions(),
         api.getAdminReviews(),
         api.getMessageApprovals(),
+        api.getAdminPasswordResetRequests(),
       ])
       setStats(s)
       setUsers(u)
       setSessions(sess)
       setReviews(r)
       setApprovals(a)
+      setPasswordResets(pr)
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : 'Could not load admin data.')
     } finally {
@@ -113,7 +129,10 @@ export default function AdminPanel({ currentUserId, tab: controlledTab, onTabCha
     if (tab === 'approvals') {
       loadApprovals()
     }
-  }, [tab, loadUsers, loadApprovals])
+    if (tab === 'password-resets') {
+      loadPasswordResets()
+    }
+  }, [tab, loadUsers, loadApprovals, loadPasswordResets])
 
   // Header search (App top bar): an outside query jumps to the Users
   // tab and filters it. Guarded by a ref so the same query is applied
@@ -232,12 +251,49 @@ export default function AdminPanel({ currentUserId, tab: controlledTab, onTabCha
     }
   }
 
+  // Round 8: Password Resets — resolving generates a temporary
+  // password for the student (shown once, below); the admin shares it
+  // with the student, who then changes it after login. Dismissing
+  // closes the request without touching the password.
+  async function resolvePasswordReset(r: PasswordResetRequest) {
+    setBusyResetId(r.id)
+    setNotice('')
+    setError('')
+    setTempPassword(null)
+    try {
+      const res = await api.adminResolvePasswordResetRequest(r.id)
+      setTempPassword({ username: r.user.username, password: res.temporary_password })
+      setNotice(`Temporary password generated for ${displayName(r.user)} — share it with them once, then ask them to change it after login.`)
+      setPasswordResets((prev) => prev.map((x) => (x.id === r.id ? res.request : x)))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.detail : 'Could not generate a temporary password.')
+    } finally {
+      setBusyResetId(null)
+    }
+  }
+
+  async function dismissPasswordReset(r: PasswordResetRequest) {
+    setBusyResetId(r.id)
+    setNotice('')
+    setError('')
+    try {
+      const updated = await api.adminDismissPasswordResetRequest(r.id)
+      setNotice(`Password reset request from ${displayName(r.user)} dismissed — their password was not changed.`)
+      setPasswordResets((prev) => prev.map((x) => (x.id === r.id ? updated : x)))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.detail : 'Could not dismiss the request.')
+    } finally {
+      setBusyResetId(null)
+    }
+  }
+
   const TAB_TITLES: Record<AdminTab, { title: string; sub: string }> = {
     dashboard: { title: 'Dashboard', sub: 'Platform overview — users, sessions, approvals and growth at a glance.' },
     users: { title: 'Users', sub: 'Every account on the platform — search, view, activate or deactivate.' },
     sessions: { title: 'Sessions', sub: 'All booked skill swaps — filter by status, cancel if needed.' },
     reviews: { title: 'Reviews', sub: 'Session feedback — deleting a review recalculates the trust score.' },
     approvals: { title: 'Message Approvals', sub: 'Held chat messages (a phone number or a link) — approve to deliver, reject to block.' },
+    'password-resets': { title: 'Password Resets', sub: 'Students who forgot their password — generate a temporary password and share it with them once.' },
     reports: { title: 'Reports', sub: 'User reports — review and resolve.' },
     skills: { title: 'Skills', sub: 'The skill catalog — what students pick at signup and profile edit.' },
     analytics: { title: 'Analytics', sub: 'Growth and session trends, computed live from the platform data.' },
@@ -290,6 +346,7 @@ export default function AdminPanel({ currentUserId, tab: controlledTab, onTabCha
             { id: 'sessions', label: `Sessions (${sessions.length})` },
             { id: 'reviews', label: `Reviews (${reviews.length})` },
             { id: 'approvals', label: `Approvals (${approvals.length})` },
+            { id: 'password-resets', label: `Password Resets (${passwordResets.filter((r) => r.status === 'pending').length})` },
             { id: 'reports', label: 'Reports' },
             { id: 'skills', label: 'Skills' },
             { id: 'analytics', label: 'Analytics' },
@@ -319,6 +376,7 @@ export default function AdminPanel({ currentUserId, tab: controlledTab, onTabCha
           users={users}
           sessions={sessions}
           approvals={approvals}
+          passwordResets={passwordResets}
           loading={loading}
           onTabChange={setTab}
           onViewUser={setDetailUserId}
@@ -618,6 +676,80 @@ export default function AdminPanel({ currentUserId, tab: controlledTab, onTabCha
         </section>
       )}
       {/* Round 4 sections — each loads its own data. */}
+      {tab === 'password-resets' && (
+        <section>
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <p className="flex-1 text-sm text-[var(--adm-text-dim)]">
+              Students who forgot their password and asked for help. Generating a temporary password
+              resets their login immediately — share it with them once (in-app chat works), and ask
+              them to change it from their profile after logging in. Dismissing closes the request
+              without changing anything.
+            </p>
+            <button onClick={loadPasswordResets} className="btn-admin-secondary">
+              Refresh
+            </button>
+          </div>
+          {tempPassword && (
+            <div role="status" className="mb-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-sm">
+              <p className="font-bold">Temporary password for @{tempPassword.username} — shown once</p>
+              <p className="mt-1 font-mono text-base font-extrabold tracking-wide">{tempPassword.password}</p>
+              <p className="mt-1 text-xs">Copy it now and send it to the student. It will not be shown again — if it is lost, generate a new one from their user record.</p>
+              <button type="button" onClick={() => setTempPassword(null)} className="mt-2 text-xs font-semibold text-amber-800 underline">Hide</button>
+            </div>
+          )}
+          {passwordResets.length === 0 ? (
+            <p className="card p-6 text-sm text-[var(--adm-text-dim)]">No password reset requests yet.</p>
+          ) : (
+            <ul className="space-y-3">
+              {passwordResets.map((r) => (
+                <li key={r.id} className="card p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[var(--adm-text)]">
+                        {displayName(r.user)} · @{r.user.username}
+                        <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ring-inset ${r.status === 'pending' ? 'bg-amber-50 text-amber-700 ring-amber-200' : r.status === 'resolved' ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
+                          {r.status}
+                        </span>
+                      </p>
+                      <p className="mt-1 text-sm text-[var(--adm-text-dim)]">{r.user.email}</p>
+                      <p className="mt-1 text-xs text-[var(--adm-text-faint)]">
+                        Requested {new Date(r.created_at).toLocaleString()}
+                        {r.resolved_at ? ` · ${r.status} ${new Date(r.resolved_at).toLocaleString()}${r.resolved_by ? ` by @${r.resolved_by}` : ''}` : ''}
+                      </p>
+                    </div>
+                    <span className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => setDetailUserId(r.user.id)}
+                        className="rounded-lg border border-[var(--adm-border)] px-3 py-1.5 text-xs font-semibold text-[var(--adm-text)] hover:bg-[var(--adm-surface-2)]"
+                      >
+                        View user
+                      </button>
+                      {r.status === 'pending' && (
+                        <>
+                          <button
+                            onClick={() => resolvePasswordReset(r)}
+                            disabled={busyResetId === r.id}
+                            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                          >
+                            {busyResetId === r.id ? 'Saving…' : 'Generate temp password'}
+                          </button>
+                          <button
+                            onClick={() => dismissPasswordReset(r)}
+                            disabled={busyResetId === r.id}
+                            className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                          >
+                            Dismiss
+                          </button>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       {tab === 'reports' && <AdminReports />}
       {tab === 'skills' && <AdminSkills />}
       {tab === 'analytics' && <AdminAnalytics />}

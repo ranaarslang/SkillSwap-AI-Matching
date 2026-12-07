@@ -376,3 +376,47 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"Audit({self.admin}, {self.action}, {self.target_label})"
+
+
+class PasswordResetRequest(models.Model):
+    """A student who forgot their password and asked the admin to reset
+    it (round 8). There is no email sending configured on this project
+    yet, so a forgotten student password is recovered through the admin:
+    the request lands in the admin's Password Resets queue, the admin
+    generates a temporary password with the existing reset endpoint, and
+    the student logs in with it and changes it. Staff accounts never
+    get a queue entry — nobody can approve an admin's own reset — so
+    staff go through the email reset link instead (see
+    views.forgot_password)."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        RESOLVED = "resolved", "Resolved"
+        DISMISSED = "dismissed", "Dismissed"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="password_reset_requests",
+    )
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.PENDING
+    )
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="password_resets_resolved",
+    )
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["status", "-created_at"])]
+
+    def __str__(self):
+        return (
+            f"PasswordResetRequest({self.user.username}, {self.status})"
+        )

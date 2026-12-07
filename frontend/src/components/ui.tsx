@@ -127,6 +127,10 @@ export const IconLayers = ({ className }: { className?: string }) => (
   <Svg className={className} d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
 )
 
+export const IconKey = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+)
+
 // ---- Pastel grouped section (school-dashboard design, user reference
 // 2026-12-07) ----------------------------------------------------------
 // A soft pastel section card with a deeper pastel header band (icon +

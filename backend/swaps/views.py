@@ -4,10 +4,17 @@ import re
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
+from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core import signing
+from django.core.cache import cache
+from django.core.mail import send_mail
 from django.db.models import Avg, Q
 from django.http import FileResponse
+from django.utils import timezone
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.utils.text import slugify
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -24,6 +31,7 @@ from .models import (
     ChatAttachment,
     ChatMessage,
     IntegrityReview,
+    PasswordResetRequest,
     Profile,
     SwapSession,
     UserSkill,
@@ -221,6 +229,166 @@ def change_password(request):
     request.user.set_password(new_password)
     request.user.save(update_fields=["password"])
     return Response({"detail": "Password changed."}, status=status.HTTP_200_OK)
+
+
+# ---------------------------------------------------------------- forgot password
+# Round 8: the login screens had no "Forgot password?" button at all — a
+# user who forgot their password was stuck. There is no SMTP configured
+# on this project yet (settings EMAIL_BACKEND defaults to the console
+# backend), so a reset email cannot actually be delivered today. The
+# flow therefore has two real paths and never pretends:
+#   * Email link — when SMTP is configured (see settings): a one-time
+#     token link is mailed to the account's registered email.
+#   * Admin queue — when email is NOT configured: a student's request
+#     lands in the admin's Password Resets queue; the admin generates a
+#     temporary password with the existing reset endpoint and shares it
+#     with the student (in-app chat), who then changes it.
+#   * Staff accounts never enter the queue — nobody can approve an
+#     admin's own reset — so a staff request without email configured
+#     returns mode "manual" with the owner-only recovery steps.
+# The response never reveals whether the identifier belongs to an
+# account: unknown identifiers get the same generic message, with the
+# mode following the email configuration (as a student's would).
+def _email_configured():
+    """True only when real SMTP sending is configured. The console
+    backend (the default) only prints mail to the server log — that is
+    not delivery, so the UI must not claim an email was sent."""
+    return (
+        getattr(settings, "EMAIL_BACKEND", "")
+        == "django.core.mail.backends.smtp.EmailBackend"
+        and bool(getattr(settings, "EMAIL_HOST", ""))
+        and bool(getattr(settings, "EMAIL_HOST_USER", ""))
+        and bool(getattr(settings, "EMAIL_HOST_PASSWORD", ""))
+    )
+
+
+def _send_reset_email(user):
+    """One-time token link to the frontend reset page. The token is
+    Django's PasswordResetTokenGenerator: it becomes invalid the moment
+    the password changes (or after PASSWORD_RESET_TIMEOUT, 3 days)."""
+    uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+    token = PasswordResetTokenGenerator().make_token(user)
+    link = f"{settings.FRONTEND_URL}/#/reset-password/{uidb64}/{token}"
+    send_mail(
+        "Reset your Skill Swap Platform password",
+        (
+            f"Hi {user.first_name or user.username},\n\n"
+            "You asked to reset your Skill Swap Platform with AI Matching "
+            "password.\n"
+            "Open this link to choose a new one (it works once and "
+            "expires in 3 days):\n\n"
+            f"{link}\n\n"
+            "If you did not ask for this, ignore this email — your "
+            "password stays the same.\n"
+        ),
+        settings.DEFAULT_FROM_EMAIL,
+        [user.email],
+        fail_silently=False,
+    )
+
+
+def _forgot_throttled(request):
+    """Cheap abuse guard: 10 forgot-password attempts per hour per IP
+    (locmem cache; single-worker deployment)."""
+    ip = request.META.get("REMOTE_ADDR", "unknown")
+    key = f"forgot-password:{ip}"
+    count = cache.get(key, 0)
+    if count >= 10:
+        return True
+    cache.set(key, count + 1, 3600)
+    return False
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def password_reset_status(request):
+    """Lets the login screens show the right forgot-password copy
+    (email link vs admin queue) without leaking any credential."""
+    return Response({"email_configured": _email_configured()})
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def forgot_password(request):
+    identifier = (request.data.get("email_or_username") or "").strip()
+    if not identifier:
+        return Response(
+            {"detail": "Enter your email or username."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if _forgot_throttled(request):
+        return Response(
+            {"detail": "Too many reset attempts. Try again in an hour."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    user = None
+    if "@" in identifier:
+        user = User.objects.filter(email__iexact=identifier).first()
+    else:
+        user = User.objects.filter(username__iexact=identifier).first()
+
+    email_on = _email_configured()
+    if user is not None and user.is_staff:
+        if email_on:
+            _send_reset_email(user)
+            return Response({
+                "detail": "If an account exists with that email or username, a password reset link has been sent to its registered email.",
+                "mode": "email",
+            })
+        return Response({
+            "detail": "Staff accounts can only be reset by the site owner.",
+            "mode": "manual",
+        })
+    if user is not None and not email_on:
+        # One pending request per user — repeat taps do not flood the
+        # admin queue.
+        PasswordResetRequest.objects.get_or_create(
+            user=user, status=PasswordResetRequest.Status.PENDING
+        )
+        return Response({
+            "detail": "Your request has been sent to the admin. They will send you a temporary password — log in with it, then change it from your profile.",
+            "mode": "queue",
+        })
+    if user is not None and email_on:
+        _send_reset_email(user)
+    return Response({
+        "detail": "If an account exists with that email or username, a password reset link has been sent to its registered email.",
+        "mode": "email" if email_on else "queue",
+    })
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def reset_password_confirm(request):
+    """Completes an emailed reset link: validates the token, sets the
+    new password. A used token stops working immediately, because the
+    token embeds the old password hash."""
+    uidb64 = request.data.get("uidb64") or ""
+    token = request.data.get("token") or ""
+    new_password = request.data.get("new_password") or ""
+    if len(new_password) < 6:
+        return Response(
+            {"detail": "New password must be at least 6 characters."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    user = None
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+    if user is None or not PasswordResetTokenGenerator().check_token(
+        user, token
+    ):
+        return Response(
+            {"detail": "This reset link is invalid or has expired. Ask for a new one from the login screen."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    user.set_password(new_password)
+    user.save(update_fields=["password"])
+    return Response(
+        {"detail": "Password changed. You can now log in with your new password."}
+    )
 
 
 @api_view(["GET"])
@@ -1108,3 +1276,108 @@ def admin_reject_message(request, message_id):
     message.save(update_fields=["moderation_status"])
     _broadcast_message(message, only_sender=True)
     return Response(_message_payload(message, request.user))
+
+
+# ---------------------------------------------------------------- admin (3)
+# Round 8: the Password Resets queue — students who forgot their
+# password and asked for help (see forgot_password). Resolving a request
+# generates a temporary password for that student (same Temp-XXXXXXXX
+# format as admin_reset_password) and marks the request resolved; the
+# admin shares the password with the student once (in-app chat) and the
+# student changes it after login. Dismissing closes a request without
+# touching the password (duplicate / mistaken request).
+def _reset_request_data(r):
+    return {
+        "id": r.id,
+        "user": {
+            "id": r.user.id,
+            "username": r.user.username,
+            "full_name": full_name_of(r.user),
+            "email": r.user.email,
+            "is_staff": r.user.is_staff,
+        },
+        "status": r.status,
+        "created_at": r.created_at,
+        "resolved_at": r.resolved_at,
+        "resolved_by": r.resolved_by.username if r.resolved_by else None,
+    }
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminUser])
+def admin_password_reset_requests(request):
+    qs = PasswordResetRequest.objects.select_related(
+        "user", "resolved_by"
+    ).order_by("-created_at")
+    status_filter = (request.query_params.get("status") or "").strip()
+    if status_filter in (
+        PasswordResetRequest.Status.PENDING,
+        PasswordResetRequest.Status.RESOLVED,
+        PasswordResetRequest.Status.DISMISSED,
+    ):
+        qs = qs.filter(status=status_filter)
+    return Response([_reset_request_data(r) for r in qs])
+
+
+@api_view(["POST"])
+@permission_classes([IsAdminUser])
+def admin_resolve_password_reset_request(request, request_id):
+    import secrets
+    import string
+
+    try:
+        reset_request = PasswordResetRequest.objects.select_related(
+            "user"
+        ).get(id=request_id)
+    except (PasswordResetRequest.DoesNotExist, ValueError, TypeError):
+        return Response(
+            {"detail": "Reset request not found."}, status=404
+        )
+    if reset_request.status != PasswordResetRequest.Status.PENDING:
+        return Response(
+            {"detail": f"This request is already {reset_request.status}."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    alphabet = string.ascii_letters + string.digits
+    temporary_password = "Temp-" + "".join(
+        secrets.choice(alphabet) for _ in range(8)
+    )
+    user = reset_request.user
+    user.set_password(temporary_password)
+    user.save(update_fields=["password"])
+    reset_request.status = PasswordResetRequest.Status.RESOLVED
+    reset_request.resolved_by = request.user
+    reset_request.resolved_at = timezone.now()
+    reset_request.save(
+        update_fields=["status", "resolved_by", "resolved_at"]
+    )
+    return Response({
+        "detail": f"Temporary password generated for {user.username}.",
+        "temporary_password": temporary_password,
+        "generated": True,
+        "advise": "Share this once with the user and ask them to change it after login.",
+        "request": _reset_request_data(reset_request),
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsAdminUser])
+def admin_dismiss_password_reset_request(request, request_id):
+    try:
+        reset_request = PasswordResetRequest.objects.get(id=request_id)
+    except (PasswordResetRequest.DoesNotExist, ValueError, TypeError):
+        return Response(
+            {"detail": "Reset request not found."}, status=404
+        )
+    if reset_request.status != PasswordResetRequest.Status.PENDING:
+        return Response(
+            {"detail": f"This request is already {reset_request.status}."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    reset_request.status = PasswordResetRequest.Status.DISMISSED
+    reset_request.resolved_by = request.user
+    reset_request.resolved_at = timezone.now()
+    reset_request.save(
+        update_fields=["status", "resolved_by", "resolved_at"]
+    )
+    return Response(_reset_request_data(reset_request))

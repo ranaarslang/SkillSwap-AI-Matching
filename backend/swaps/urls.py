@@ -12,6 +12,11 @@ urlpatterns = [
     path("auth/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("auth/logout/", views.logout, name="logout"),
     path("auth/change-password/", views.change_password, name="change_password"),
+    # Round 8: forgot password — email reset link when SMTP is
+    # configured, admin queue otherwise (see views.forgot_password).
+    path("auth/password-reset-status/", views.password_reset_status, name="password_reset_status"),
+    path("auth/forgot-password/", views.forgot_password, name="forgot_password"),
+    path("auth/reset-password-confirm/", views.reset_password_confirm, name="reset_password_confirm"),
     # Profiles
     path("profile/me/", views.profile_me, name="profile_me"),
     path("profiles/<int:user_id>/", views.profile_detail, name="profile_detail"),
@@ -89,6 +94,23 @@ urlpatterns = [
         "admin/message-approvals/<int:message_id>/reject/",
         views.admin_reject_message,
         name="admin_reject_message",
+    ),
+    # Round 8: Password Resets queue (students who forgot their
+    # password; staff accounts never enter it).
+    path(
+        "admin/password-reset-requests/",
+        views.admin_password_reset_requests,
+        name="admin_password_reset_requests",
+    ),
+    path(
+        "admin/password-reset-requests/<int:request_id>/resolve/",
+        views.admin_resolve_password_reset_request,
+        name="admin_resolve_password_reset_request",
+    ),
+    path(
+        "admin/password-reset-requests/<int:request_id>/dismiss/",
+        views.admin_dismiss_password_reset_request,
+        name="admin_dismiss_password_reset_request",
     ),
     # Round 4: skill catalog (public, used by the signup/profile
     # SkillPicker), reports, announcements, admin analytics, audit log,
