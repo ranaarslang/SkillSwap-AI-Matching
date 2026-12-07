@@ -168,7 +168,7 @@ export default function AdminUserDetail({ userId, currentUserId, onBack, onMessa
   if (!detail) {
     return (
       <div>
-        {error && <div role="alert" className="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-400 ring-1 ring-inset ring-red-500/30">{error}</div>}
+        {error && <div role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-inset ring-red-200">{error}</div>}
         <button onClick={onBack} className="mt-4 btn-admin-secondary">
           ← Back to users
         </button>
@@ -188,16 +188,16 @@ export default function AdminUserDetail({ userId, currentUserId, onBack, onMessa
       </div>
 
       {error && (
-        <div role="alert" className="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-400 ring-1 ring-inset ring-red-500/30">{error}</div>
+        <div role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-inset ring-red-200">{error}</div>
       )}
       {notice && (
         <div role="status" className="rounded-lg bg-[var(--adm-accent-soft)] px-4 py-3 text-sm text-[var(--adm-accent-text)] ring-1 ring-inset ring-[var(--adm-accent-ring)]">{notice}</div>
       )}
       {tempPassword && (
         <div role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3">
-          <p className="text-sm font-semibold text-amber-300">Temporary password — shown once, copy it now:</p>
+          <p className="text-sm font-semibold text-amber-700">Temporary password — shown once, copy it now:</p>
           <p className="mt-1 font-mono text-lg font-bold tracking-wide text-[var(--adm-text)]">{tempPassword}</p>
-          <p className="mt-1 text-xs text-amber-300">This value is not stored anywhere in the panel. Tell the user to change it after they log in.</p>
+          <p className="mt-1 text-xs text-amber-700">This value is not stored anywhere in the panel. Tell the user to change it after they log in.</p>
         </div>
       )}
 
@@ -209,7 +209,7 @@ export default function AdminUserDetail({ userId, currentUserId, onBack, onMessa
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-lg font-bold text-[var(--adm-text)]">{displayName(detail.user)}</h3>
               {detail.verified_badge && <VerifiedBadge />}
-              {detail.is_staff && <span className="rounded-full bg-[var(--adm-bg)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Admin</span>}
+              {detail.is_staff && <span className="rounded-full bg-[var(--adm-accent)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Admin</span>}
             </div>
             <p className="text-sm text-[var(--adm-text-dim)]">ID {detail.user.id} · @{detail.user.username} · {detail.user.email}</p>
             <p className="mt-1 text-sm text-[var(--adm-text-dim)]">
@@ -414,7 +414,7 @@ export default function AdminUserDetail({ userId, currentUserId, onBack, onMessa
                           </button>
                         </span>
                       ) : (
-                        <button onClick={() => setConfirmAction(`cancel-${s.id}`)} className="rounded-lg border border-red-500/40 px-2.5 py-1 text-xs font-semibold text-red-400 hover:bg-red-500/100/10">
+                        <button onClick={() => setConfirmAction(`cancel-${s.id}`)} className="rounded-lg border border-red-300 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">
                           Cancel
                         </button>
                       ))}
@@ -492,7 +492,7 @@ export default function AdminUserDetail({ userId, currentUserId, onBack, onMessa
                     </button>
                   </span>
                 ) : (
-                  <button onClick={() => setConfirmAction(`delete-msg-${m.id}`)} className="shrink-0 rounded-lg border border-red-500/40 px-2.5 py-1 text-xs font-semibold text-red-400 hover:bg-red-500/100/10">
+                  <button onClick={() => setConfirmAction(`delete-msg-${m.id}`)} className="shrink-0 rounded-lg border border-red-300 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">
                     Delete
                   </button>
                 )}

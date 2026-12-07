@@ -48,7 +48,7 @@ export default function AdminExport() {
         download straight to your device.
       </p>
       {error && (
-        <div role="alert" className="mb-3 rounded-lg bg-red-500/10 px-3 py-2.5 text-sm text-red-400 ring-1 ring-inset ring-red-500/30">
+        <div role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700 ring-1 ring-inset ring-red-200">
           {error}
         </div>
       )}

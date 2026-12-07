@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MatchProfile, Profile } from '../api'
 import { api, displayName, formatLocation } from '../api'
-import { Avatar, Chip, IconPin, RatingStars, ScoreRing, TrustBadge, VerifiedBadge } from './ui'
+import { Avatar, Chip, IconCalendar, IconPin, IconSearch, IconSpark, IconUsers, RatingStars, ScoreRing, SectionCard, TrustBadge, VerifiedBadge } from './ui'
 
 interface Props {
   matches: MatchProfile[]
@@ -239,21 +239,25 @@ export default function Dashboard(props: Props) {
         <p className="page-sub">Ranked by AI match score from your teaching and learning skills. Click any name to see their full profile.</p>
       </div>
 
-      {/* Stats row — real numbers from the API only */}
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          { value: matches.length, label: 'AI matches (50%+)' },
-          { value: community.length, label: 'In the community' },
-          { value: props.sessionCount, label: 'Your sessions' },
-        ].map((s) => (
-          <div key={s.label} className="stat-card">
-            <div className="pt-1 text-3xl font-extrabold tracking-tight text-slate-900">
-              {s.value}
+      {/* Stats row — real numbers from the API only, as white icon tiles
+          inside a blue pastel section (school-dashboard design). */}
+      <SectionCard tone="blue" icon={<IconSpark className="h-5 w-5 shrink-0" />} title="Your snapshot" collapsible={false}>
+        <div className="grid grid-cols-3 gap-3">
+          {[
+            { value: matches.length, label: 'AI matches (50%+)', Icon: IconSpark, circle: 'bg-indigo-100 text-indigo-600' },
+            { value: community.length, label: 'In the community', Icon: IconUsers, circle: 'bg-emerald-100 text-emerald-600' },
+            { value: props.sessionCount, label: 'Your sessions', Icon: IconCalendar, circle: 'bg-amber-100 text-amber-600' },
+          ].map((s) => (
+            <div key={s.label} className="ss-tile">
+              <span className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${s.circle}`}>
+                <s.Icon className="h-6 w-6" />
+              </span>
+              <div className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{s.value}</div>
+              <div className="mt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">{s.label}</div>
             </div>
-            <div className="mt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">{s.label}</div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </SectionCard>
 
       {props.error && (
         <div role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-inset ring-red-200">
@@ -286,18 +290,12 @@ export default function Dashboard(props: Props) {
 
       {/* Find people — live directory search by name (not just your matches) */}
       {q.length >= 2 && (
-        <section aria-label="Find people">
-          <h2 className="mb-1 flex items-center gap-2 text-lg font-extrabold tracking-tight text-slate-900">
-            Find people{' '}
-            {dirResults !== null && (
-              <span className="rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-2 py-0.5 text-xs font-bold text-white shadow-sm">{dirResults.length}</span>
-            )}
-          </h2>
+        <SectionCard tone="amber" icon={<IconSearch className="h-5 w-5 shrink-0" />} title="Find people" count={dirResults !== null ? dirResults.length : undefined}>
           <p className="mb-3 text-sm text-slate-500">Everyone on the platform matching &lsquo;{searchQuery.trim()}&rsquo; — even if they are not one of your AI matches.</p>
           {dirLoading ? (
             <p className="text-sm text-slate-500">Searching people…</p>
           ) : dirResults !== null && dirResults.length === 0 ? (
-            <p className="card p-4 text-sm text-slate-500">No people match &lsquo;{searchQuery.trim()}&rsquo;. Try another name or username.</p>
+            <p className="rounded-xl bg-white p-4 text-sm text-slate-500 ring-1 ring-slate-200">No people match &lsquo;{searchQuery.trim()}&rsquo;. Try another name or username.</p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {(dirResults ?? []).map((p) => (
@@ -319,7 +317,7 @@ export default function Dashboard(props: Props) {
               ))}
             </div>
           )}
-        </section>
+        </SectionCard>
       )}
 
       {props.loading ? (
@@ -341,29 +339,23 @@ export default function Dashboard(props: Props) {
       ) : (
         <>
           {filteredMatches.length > 0 && (
-            <section>
-              <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold tracking-tight text-slate-900">
-                Made for you <span className="rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-2 py-0.5 text-xs font-bold text-white shadow-sm">{filteredMatches.length}</span>
-              </h2>
+            <SectionCard tone="green" icon={<IconSpark className="h-5 w-5 shrink-0" />} title="Made for you" count={filteredMatches.length}>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredMatches.map((m) => (
                   <MatchCard key={m.user.id} profile={m} isMatch onConnect={() => props.onConnect(m)} onViewProfile={() => props.onViewProfile(m)} />
                 ))}
               </div>
-            </section>
+            </SectionCard>
           )}
           {filteredCommunity.length > 0 && (
-            <section>
-              <h2 className="mb-1 flex items-center gap-2 text-lg font-extrabold tracking-tight text-slate-900">
-                Also in the community <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-600">{filteredCommunity.length}</span>
-              </h2>
+            <SectionCard tone="purple" icon={<IconUsers className="h-5 w-5 shrink-0" />} title="Also in the community" count={filteredCommunity.length}>
               <p className="mb-3 text-sm text-slate-500">Below 50% match — no shared skills yet, but worth a hello.</p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredCommunity.map((m) => (
                   <MatchCard key={m.user.id} profile={m} isMatch={false} onConnect={() => props.onConnect(m)} onViewProfile={() => props.onViewProfile(m)} />
                 ))}
               </div>
-            </section>
+            </SectionCard>
           )}
         </>
       )}

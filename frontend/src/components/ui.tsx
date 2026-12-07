@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { User } from '../api'
 import { displayName, initials } from '../api'
 
@@ -53,6 +54,134 @@ export const IconShield = ({ className }: { className?: string }) => (
 export const IconSearch = ({ className }: { className?: string }) => (
   <Svg className={className} d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35" />
 )
+
+export const IconGrid = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z" />
+)
+
+export const IconUsers = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+)
+
+export const IconCalendar = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M3 4h18v18H3zM16 2v4M8 2v4M3 10h18" />
+)
+
+export const IconClock = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2" />
+)
+
+export const IconVideo = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M23 7l-7 5 7 5V7zM14 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z" />
+)
+
+export const IconFileText = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" />
+)
+
+export const IconCode = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M16 18l6-6-6-6M8 6l-6 6 6 6" />
+)
+
+export const IconBell = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
+)
+
+export const IconFlag = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7" />
+)
+
+export const IconSettings = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+)
+
+export const IconChart = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M12 20V10M18 20V4M6 20v-4" />
+)
+
+export const IconCheckSquare = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+)
+
+export const IconTrendingUp = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M23 6l-9.5 9.5-5-5L1 18M17 6h6v6" />
+)
+
+export const IconBook = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+)
+
+export const IconMegaphone = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M3 11l18-5v12L3 14v-3zM11.6 16.8a3 3 0 1 1-5.8-1.6" />
+)
+
+export const IconDownload = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+)
+
+export const IconList = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+)
+
+export const IconLayers = ({ className }: { className?: string }) => (
+  <Svg className={className} d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+)
+
+// ---- Pastel grouped section (school-dashboard design, user reference
+// 2026-12-07) ----------------------------------------------------------
+// A soft pastel section card with a deeper pastel header band (icon +
+// title + optional count) and a collapsible body. Collapse is local UI
+// state only — it hides nothing permanently and changes no feature.
+export type SectionTone = 'blue' | 'green' | 'purple' | 'amber' | 'cyan'
+
+const SECTION_TONE_CLS: Record<SectionTone, string> = {
+  blue: 'ss-section',
+  green: 'ss-section ss-section-green',
+  purple: 'ss-section ss-section-purple',
+  amber: 'ss-section ss-section-amber',
+  cyan: 'ss-section ss-section-cyan',
+}
+
+export function SectionCard({
+  tone,
+  icon,
+  title,
+  count,
+  children,
+  collapsible = true,
+}: {
+  tone: SectionTone
+  icon?: React.ReactNode
+  title: string
+  count?: number
+  children: React.ReactNode
+  collapsible?: boolean
+}) {
+  const [open, setOpen] = useState(true)
+  return (
+    <section className={SECTION_TONE_CLS[tone]}>
+      <div className="ss-section-head">
+        {icon}
+        <h2 className="flex-1">{title}</h2>
+        {typeof count === 'number' && (
+          <span className="rounded-full bg-white/70 px-2 py-0.5 text-xs font-extrabold shadow-sm ring-1 ring-inset ring-black/5">{count}</span>
+        )}
+        {collapsible && (
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-label={open ? `Collapse ${title}` : `Expand ${title}`}
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-lg font-bold leading-none transition hover:bg-white/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-current"
+          >
+            {open ? '−' : '+'}
+          </button>
+        )}
+      </div>
+      {open && <div className="ss-section-body">{children}</div>}
+    </section>
+  )
+}
 
 // ---- Brand mark: Option B — two people exchanging a glowing star --------
 // Chosen by the user (2026-11-10). AI-generated tile (public/logo.png):

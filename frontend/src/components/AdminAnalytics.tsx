@@ -94,7 +94,7 @@ export default function AdminAnalytics() {
   if (loading) return <p className="text-sm text-[var(--adm-text-dim)]">Loading analytics…</p>
   if (error) {
     return (
-      <div role="alert" className="rounded-lg bg-red-500/10 px-3 py-2.5 text-sm text-red-400 ring-1 ring-inset ring-red-500/30">
+      <div role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700 ring-1 ring-inset ring-red-200">
         {error}
       </div>
     )

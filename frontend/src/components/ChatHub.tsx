@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChatMessage, Conversation, MatchProfile, SessionItem, User, WsStatus } from '../api'
 import { api, ApiError, CODE_LANGUAGES, attachmentUrl, displayName, formatFileSize } from '../api'
-import { Avatar, StatusBadge, fmtDate } from './ui'
+import { Avatar, IconCalendar, IconChat, SectionCard, StatusBadge, fmtDate } from './ui'
 
 const DURATION_OPTIONS = ['30 Minutes', '1 Hour Mutual Swap', '2 Hours']
 const ATTACH_ACCEPT = '.jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.txt,.md,.csv,.xls,.xlsx,.ppt,.pptx'
@@ -264,6 +264,7 @@ export default function ChatHub(props: Props) {
         <p className="text-sm text-slate-500">Message your matches, then lock in a swap session.</p>
       </div>
 
+      <SectionCard tone="blue" icon={<IconChat className="h-5 w-5 shrink-0" />} title="Conversations" collapsible={false}>
       <div className="card overflow-hidden">
         <div className="grid md:grid-cols-[300px_1fr] min-h-[480px]">
           {/* Conversation list */}
@@ -505,15 +506,15 @@ export default function ChatHub(props: Props) {
           </section>
         </div>
       </div>
+      </SectionCard>
 
       {/* My sessions */}
-      <section>
-        <h2 className="text-lg font-bold text-slate-900 mb-3">My sessions ({mySessions.length})</h2>
+      <SectionCard tone="green" icon={<IconCalendar className="h-5 w-5 shrink-0" />} title="My sessions" count={mySessions.length}>
         {sessionActionError && (
           <div role="alert" className="mb-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">{sessionActionError}</div>
         )}
         {mySessions.length === 0 ? (
-          <p className="card p-4 text-sm text-slate-500">
+          <p className="rounded-xl bg-white p-4 text-sm text-slate-500 ring-1 ring-slate-200">
             No sessions yet — pick a date above with a chat partner to schedule your first swap.
           </p>
         ) : (
@@ -554,7 +555,7 @@ export default function ChatHub(props: Props) {
             })}
           </div>
         )}
-      </section>
+      </SectionCard>
     </div>
   )
 }

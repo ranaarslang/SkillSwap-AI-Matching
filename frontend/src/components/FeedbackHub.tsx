@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Profile, SessionItem, User } from '../api'
 import { api, ApiError, displayName } from '../api'
-import { Avatar } from './ui'
+import { Avatar, IconStar, SectionCard } from './ui'
 
 interface Props {
   sessions: SessionItem[]
@@ -154,10 +154,11 @@ export default function FeedbackHub({ sessions, currentUserId, peerProfiles, loa
         </div>
       )}
 
+      <SectionCard tone="purple" icon={<IconStar className="h-5 w-5 shrink-0" />} title="Rate a session" collapsible={false}>
       {loading || !reviewsLoaded ? (
         <p className="text-slate-500 text-sm">Loading your sessions…</p>
       ) : rateablePartners.length === 0 ? (
-        <div className="card p-10 text-center">
+        <div className="rounded-xl bg-white p-10 text-center ring-1 ring-slate-200">
           <p className="font-semibold text-slate-800">
             {completedPartners.length > 0 ? 'All caught up' : 'No completed sessions yet'}
           </p>
@@ -168,7 +169,7 @@ export default function FeedbackHub({ sessions, currentUserId, peerProfiles, loa
           </p>
         </div>
       ) : (
-        <form onSubmit={submit} className="card p-6 space-y-4">
+        <form onSubmit={submit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1" htmlFor="fb-partner">Partner (completed sessions only)</label>
             <select
@@ -244,6 +245,7 @@ export default function FeedbackHub({ sessions, currentUserId, peerProfiles, loa
           </button>
         </form>
       )}
+      </SectionCard>
     </div>
   )
 }

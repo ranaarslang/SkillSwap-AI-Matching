@@ -4,13 +4,14 @@ import ProfilePanel from './components/ProfilePanel'
 import Dashboard from './components/Dashboard'
 import ChatHub from './components/ChatHub'
 import FeedbackHub from './components/FeedbackHub'
-import AdminPanel, { type AdminTheme } from './components/AdminPanel'
+import AdminPanel from './components/AdminPanel'
+import type { AdminTab } from './components/AdminPanel'
 import AnnouncementsBanner from './components/AnnouncementsBanner'
 import ProfileModal from './components/ProfileModal'
 import CallView from './components/CallView'
 import { CallManager } from './call'
 import type { CallState } from './call'
-import { Avatar, IconChat, IconLogout, IconSearch, IconShield, IconSpark, IconStar, IconUser, LogoMark } from './components/ui'
+import { Avatar, IconBell, IconBook, IconCalendar, IconChart, IconChat, IconCheckSquare, IconDownload, IconFlag, IconGrid, IconList, IconLogout, IconMegaphone, IconSearch, IconSettings, IconShield, IconSpark, IconStar, IconTrendingUp, IconUser, IconUsers, LogoMark } from './components/ui'
 import {
   api,
   ApiError,
@@ -35,6 +36,44 @@ const TABS: TabDef[] = [
 ]
 
 const ADMIN_TAB: TabDef = { id: 'admin', label: 'Admin Panel', short: 'Admin', Icon: IconShield }
+
+/** Sidebar groups — school-dashboard design (user reference 2026-12-07):
+ * dark navy sidebar, grouped navigation with icons, active item on a
+ * blue pill (student) / purple gradient pill (admin). */
+const STUDENT_SIDEBAR_GROUPS: { heading: string; items: TabDef[] }[] = [
+  { heading: 'Learn', items: [TABS[1], TABS[0]] },
+  { heading: 'Connect', items: [TABS[2]] },
+  { heading: 'Grow', items: [TABS[3]] },
+]
+
+const ADMIN_SIDEBAR_GROUPS: { heading: string; items: { id: AdminTab; label: string; Icon: (p: { className?: string }) => JSX.Element }[] }[] = [
+  {
+    heading: 'Console',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', Icon: IconGrid },
+      { id: 'users', label: 'Users', Icon: IconUsers },
+      { id: 'sessions', label: 'Sessions', Icon: IconCalendar },
+      { id: 'reviews', label: 'Reviews', Icon: IconStar },
+      { id: 'approvals', label: 'Approvals', Icon: IconFlag },
+    ],
+  },
+  {
+    heading: 'Manage',
+    items: [
+      { id: 'reports', label: 'Reports', Icon: IconChart },
+      { id: 'skills', label: 'Skills', Icon: IconBook },
+      { id: 'analytics', label: 'Analytics', Icon: IconTrendingUp },
+      { id: 'announcements', label: 'Announcements', Icon: IconMegaphone },
+    ],
+  },
+  {
+    heading: 'System',
+    items: [
+      { id: 'audit', label: 'Audit log', Icon: IconList },
+      { id: 'export', label: 'Export', Icon: IconDownload },
+    ],
+  },
+]
 
 export default function App() {
   const [user, setUser] = useState<User | null>(() => {
@@ -348,42 +387,52 @@ export default function App() {
   // Staff users get the Admin entry; everyone else never sees it.
   const visibleTabs: TabDef[] = user?.is_staff ? [...TABS, ADMIN_TAB] : TABS
 
-  // The admin area is a different product surface: a dark console with a
-  // switchable theme (round 4 — Midnight Gold default, Emerald Noir,
-  // Graphite Copper), so it can never be mistaken for the student app.
-  // The choice persists in localStorage; the user picks it in the
-  // Admin Panel header.
+  // The admin area is a different product surface — the CRM Dashboard
+  // look the user picked (2026-12-07): purple/violet accents on a
+  // light lavender canvas with a dark navy sidebar, so it can never be
+  // mistaken for the student app. The old three-theme picker (gold /
+  // emerald / copper) was rejected by the user and is gone; there is
+  // one admin look now.
   const isAdminView = tab === 'admin' && !!user?.is_staff
-  const [adminTheme, setAdminTheme] = useState<AdminTheme>(() => {
-    const t = window.localStorage.getItem('skillswap-admin-theme')
-    return t === 'emerald' || t === 'copper' ? t : 'gold'
-  })
+  // Admin section navigation lives here (not inside AdminPanel) so the
+  // desktop sidebar can list the sections like the CRM reference —
+  // Dashboard, Users, Sessions, Reviews, Approvals, Reports, Skills,
+  // Analytics, Announcements, Audit log, Export. AdminPanel renders
+  // the same sections from this controlled tab; on phones the sidebar
+  // is hidden and AdminPanel's own tab bar takes over.
+  const [adminTab, setAdminTab] = useState<AdminTab>('dashboard')
+  // Admin header search (CRM top bar): typing here jumps to the Users
+  // tab and filters it; AdminPanel applies the query via externalSearch.
+  const [adminSearch, setAdminSearch] = useState('')
+  // Notification bell: live count of admin announcements.
+  const [announcementCount, setAnnouncementCount] = useState(0)
   useEffect(() => {
-    window.localStorage.setItem('skillswap-admin-theme', adminTheme)
-  }, [adminTheme])
+    if (!isAdminView) return
+    api.getAdminAnnouncements().then((a) => setAnnouncementCount(a.length)).catch(() => undefined)
+  }, [isAdminView])
 
   const menuItemCls = `flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm font-semibold focus:outline-none ${
-    isAdminView ? 'hover:bg-white/5 focus:bg-white/5' : 'hover:bg-slate-100 focus:bg-slate-100'
+    isAdminView ? 'hover:bg-violet-50 focus:bg-violet-50' : 'hover:bg-slate-100 focus:bg-slate-100'
   }`
   const menuLogoutCls = `flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm font-semibold focus:outline-none ${
-    isAdminView ? 'text-red-400 hover:bg-white/5 focus:bg-white/5' : 'text-red-600 hover:bg-red-50 focus:bg-red-50'
+    isAdminView ? 'text-red-600 hover:bg-red-50 focus:bg-red-50' : 'text-red-600 hover:bg-red-50 focus:bg-red-50'
   }`
 
   if (!authed || !user) {
-    return <AuthScreen variant={adminLogin ? 'admin' : undefined} adminTheme={adminTheme} onAuthed={handleAuthed} />
+    return <AuthScreen variant={adminLogin ? 'admin' : undefined} onAuthed={handleAuthed} />
   }
 
   return (
     <div
       className={`min-h-screen ${isAdminView ? 'bg-[var(--adm-bg)] text-[var(--adm-text)]' : ''}`}
-      data-admin-theme={isAdminView ? adminTheme : undefined}
+      data-admin-theme={isAdminView ? 'crm' : undefined}
       style={isAdminView ? { backgroundImage: 'var(--adm-glow)' } : undefined}
     >
       {/* Top bar — flex-wrap so the search input stays visible on phone widths */}
       <header
         className={`sticky top-0 z-40 border-b backdrop-blur ${
           isAdminView
-            ? 'border-[var(--adm-border)] bg-[var(--adm-bg)]/95 shadow-[0_1px_12px_rgba(0,0,0,0.45)]'
+            ? 'border-[var(--adm-border)] bg-[var(--adm-bg)]/95 shadow-[0_1px_12px_rgba(30,27,75,0.08)]'
             : 'border-violet-400/20 bg-gradient-to-r from-indigo-950 via-[#1b1740] to-violet-950 shadow-[0_8px_30px_-6px_rgba(30,27,75,0.7)]'
         }`}
       >
@@ -403,7 +452,7 @@ export default function App() {
                 <IconShield className="h-5 w-5" />
               </span>
               <span className="leading-tight">
-                <span className="block text-[15px] font-extrabold tracking-tight text-white">Admin Console</span>
+                <span className="block text-[15px] font-extrabold tracking-tight text-[var(--adm-text)]">Admin Console</span>
                 <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--adm-accent)]">Skill Swap Platform</span>
               </span>
             </button>
@@ -429,6 +478,42 @@ export default function App() {
               />
             </div>
           )}
+          {isAdminView && (
+            <>
+              <form
+                className="relative min-w-[180px] flex-1 sm:mx-4 sm:max-w-md"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  setAdminTab('users')
+                }}
+              >
+                <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--adm-text-faint)]" />
+                <input
+                  type="search"
+                  value={adminSearch}
+                  onChange={(e) => {
+                    setAdminSearch(e.target.value)
+                    if (adminTab !== 'users') setAdminTab('users')
+                  }}
+                  placeholder="Search users, sessions…"
+                  aria-label="Search admin"
+                  className="w-full rounded-full border border-[var(--adm-border-strong)] bg-white py-2 pl-10 pr-4 text-sm text-[var(--adm-text)] shadow-sm placeholder:text-[var(--adm-text-faint)] focus:border-violet-400 focus:outline-none focus:ring-4 focus:ring-violet-500/15"
+                />
+              </form>
+              <button
+                type="button"
+                onClick={() => setAdminTab('announcements')}
+                aria-label={`Notifications — ${announcementCount} announcements`}
+                title="Announcements"
+                className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--adm-border-strong)] bg-white text-[var(--adm-text-dim)] shadow-sm transition hover:text-[var(--adm-accent-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+              >
+                <IconBell className="h-5 w-5" />
+                {announcementCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{announcementCount}</span>
+                )}
+              </button>
+            </>
+          )}
           {/* Header account menu — the ONLY Log out / Settings entry
               reachable on phones: the desktop sidebar (and its Log out
               button) is hidden below the md breakpoint. The chip is a
@@ -441,7 +526,7 @@ export default function App() {
                 aria-haspopup="menu"
                 aria-expanded={profileMenuOpen}
                 aria-label="Account menu"
-                className="flex cursor-pointer items-center gap-2 rounded-full border border-[var(--adm-border)] bg-[var(--adm-surface)] py-1 pl-1 pr-2.5 shadow-sm transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--adm-accent)]"
+                className="flex cursor-pointer items-center gap-2 rounded-full border border-[var(--adm-border)] bg-[var(--adm-surface)] py-1 pl-1 pr-2.5 shadow-sm transition hover:bg-violet-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--adm-accent)]"
               >
                 <Avatar user={user} color={profile?.avatar_color} size="sm" />
                 <span className="hidden text-sm font-semibold text-[var(--adm-text)] sm:block">{displayName(user)}</span>
@@ -478,13 +563,13 @@ export default function App() {
                 aria-label="Account menu"
                 className={`absolute right-0 top-full z-50 mt-2 w-56 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border py-1.5 shadow-xl ${
                   isAdminView
-                    ? 'border-slate-700 bg-slate-900 text-slate-200'
+                    ? 'border-[var(--adm-border)] bg-white text-[var(--adm-text-dim)]'
                     : 'border-slate-200 bg-white text-slate-700'
                 }`}
               >
-                <div className={`border-b px-3.5 py-2.5 ${isAdminView ? 'border-slate-800' : 'border-slate-100'}`}>
-                  <p className={`truncate text-sm font-bold ${isAdminView ? 'text-white' : 'text-slate-900'}`}>{displayName(user)}</p>
-                  <p className={`truncate text-xs ${isAdminView ? 'text-slate-400' : 'text-slate-500'}`}>{user.email}</p>
+                <div className={`border-b px-3.5 py-2.5 ${isAdminView ? 'border-[var(--adm-border)]' : 'border-slate-100'}`}>
+                  <p className={`truncate text-sm font-bold ${isAdminView ? 'text-[var(--adm-text)]' : 'text-slate-900'}`}>{displayName(user)}</p>
+                  <p className={`truncate text-xs ${isAdminView ? 'text-[var(--adm-text-dim)]' : 'text-slate-500'}`}>{user.email}</p>
                 </div>
                 {isAdminView && (
                   <button type="button" role="menuitem" onClick={backToStudentApp} className={menuItemCls}>
@@ -497,7 +582,7 @@ export default function App() {
                 <button type="button" role="menuitem" onClick={openChangePassword} className={menuItemCls}>
                   <IconShield className="h-4 w-4 shrink-0" /> Change Password
                 </button>
-                <div className={`my-1 border-t ${isAdminView ? 'border-slate-800' : 'border-slate-100'}`} />
+                <div className={`my-1 border-t ${isAdminView ? 'border-[var(--adm-border)]' : 'border-slate-100'}`} />
                 <button type="button" role="menuitem" onClick={logoutFromMenu} className={menuLogoutCls}>
                   <IconLogout className="h-4 w-4 shrink-0" /> Log out
                 </button>
@@ -508,69 +593,122 @@ export default function App() {
       </header>
 
       <div className="mx-auto flex max-w-7xl gap-6 px-4 pb-24 pt-6 md:pb-10">
-        {/* Persistent left sidebar (desktop) */}
+        {/* Persistent left sidebar (desktop) — dark navy, grouped
+            navigation (school-dashboard design for the student panel,
+            CRM Dashboard design for the admin console). */}
         <nav className="hidden w-64 shrink-0 md:block" aria-label="Main">
-          <div className="sticky top-[76px] space-y-6">
-            <div>
-              <p className={`mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider ${isAdminView ? 'text-[var(--adm-accent)] opacity-80' : 'text-slate-400'}`}>
-                {isAdminView ? 'Console' : 'Menu'}
-              </p>
-              <ul className="space-y-1">
-                {visibleTabs.map((t) => (
-                  <li key={t.id}>
-                    <button
-                      onClick={() => setTab(t.id)}
-                      aria-current={tab === t.id ? 'page' : undefined}
-                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all ${
-                        tab === t.id
-                          ? isAdminView
-                            ? 'bg-[var(--adm-accent-soft)] text-[var(--adm-accent-text)] shadow-sm ring-1 ring-inset ring-[var(--adm-accent-ring)]'
-                            : 'bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 shadow-sm ring-1 ring-inset ring-indigo-100'
-                          : isAdminView
-                            ? 'text-[var(--adm-text-dim)] hover:bg-white/5 hover:text-[var(--adm-text)]'
-                            : 'text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm'
-                      }`}
-                    >
-                      <t.Icon className="h-5 w-5 shrink-0" />
-                      {t.label}
-                      {t.id === 'chat' && unreadTotal > 0 && (
-                        <span className="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white">{unreadTotal}</span>
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+          <div className="sticky top-[76px] overflow-hidden rounded-2xl bg-[#0a1230] shadow-xl ring-1 ring-white/10">
+            <div className="space-y-5 px-3 py-4">
+              {isAdminView ? (
+                ADMIN_SIDEBAR_GROUPS.map((g) => (
+                  <div key={g.heading}>
+                    <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">{g.heading}</p>
+                    <ul className="space-y-1">
+                      {g.items.map((s) => (
+                        <li key={s.id}>
+                          <button
+                            onClick={() => setAdminTab(s.id)}
+                            aria-current={adminTab === s.id ? 'page' : undefined}
+                            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
+                              adminTab === s.id
+                                ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-md'
+                                : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                            }`}
+                          >
+                            <s.Icon className="h-5 w-5 shrink-0" />
+                            {s.label}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))
+              ) : (
+                <>
+                  {STUDENT_SIDEBAR_GROUPS.map((g) => (
+                    <div key={g.heading}>
+                      <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">{g.heading}</p>
+                      <ul className="space-y-1">
+                        {g.items.map((t) => (
+                          <li key={t.id}>
+                            <button
+                              onClick={() => setTab(t.id)}
+                              aria-current={tab === t.id ? 'page' : undefined}
+                              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
+                                tab === t.id
+                                  ? 'bg-blue-600 text-white shadow-md'
+                                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                              }`}
+                            >
+                              <t.Icon className="h-5 w-5 shrink-0" />
+                              {t.label}
+                              {t.id === 'chat' && unreadTotal > 0 && (
+                                <span className="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white">{unreadTotal}</span>
+                              )}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                  <div>
+                    <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Account</p>
+                    <ul className="space-y-1">
+                      <li>
+                        <button
+                          onClick={openChangePassword}
+                          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
+                        >
+                          <IconShield className="h-5 w-5 shrink-0" />
+                          Change Password
+                        </button>
+                      </li>
+                      <li>
+                        <button
+                          onClick={handleLogout}
+                          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"
+                        >
+                          <IconLogout className="h-5 w-5 shrink-0" />
+                          Log out
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                </>
+              )}
             </div>
             {isAdminView && (
-              <button
-                onClick={() => setTab('dashboard')}
-                className="flex w-full items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-sm font-semibold text-slate-300 shadow-sm transition-colors hover:border-slate-700 hover:text-white"
-              >
-                ← Back to student app
-              </button>
+              <div className="px-3 pb-4">
+                <button
+                  onClick={() => setTab('dashboard')}
+                  className="flex w-full items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm font-semibold text-slate-200 shadow-sm transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  ← Back to student app
+                </button>
+              </div>
             )}
-            <div className={isAdminView ? 'rounded-2xl border border-slate-800 bg-slate-900 p-4 shadow-lg' : 'card p-4'}>
+            <div className="border-t border-white/10 p-4">
               <div className="flex items-center gap-3">
                 <Avatar user={user} color={profile?.avatar_color} />
                 <div className="min-w-0">
-                  <p className={`truncate text-sm font-bold ${isAdminView ? 'text-white' : 'text-slate-900'}`}>{displayName(user)}</p>
-                  <p className={`truncate text-xs ${isAdminView ? 'text-slate-400' : 'text-slate-500'}`}>{user.email}</p>
+                  <p className="truncate text-sm font-bold text-white">{displayName(user)}</p>
+                  <p className="truncate text-xs text-slate-400">{user.email}</p>
                   {profile && (
-                    <p className={`mt-0.5 text-xs font-semibold ${isAdminView ? 'text-slate-400' : 'text-slate-500'}`}>
-                      <span className="text-amber-500">★</span> {profile.trust_score} trust{profile.verified_badge ? ' · ✓ Verified' : ''}
+                    <p className="mt-0.5 text-xs font-semibold text-slate-400">
+                      <span className="text-amber-400">★</span> {profile.trust_score} trust{profile.verified_badge ? ' · ✓ Verified' : ''}
                     </p>
                   )}
                 </div>
               </div>
               {profile && (
                 <div className="mt-3">
-                  <div className={`flex justify-between text-[11px] font-semibold ${isAdminView ? 'text-slate-500' : 'text-slate-400'}`}>
+                  <div className="flex justify-between text-[11px] font-semibold text-slate-500">
                     <span>Trust score</span>
-                    <span className={isAdminView ? 'text-slate-300' : 'text-slate-600'}>{profile.trust_score} / 100</span>
+                    <span className="text-slate-300">{profile.trust_score} / 100</span>
                   </div>
-                  <div className={`mt-1 h-1.5 overflow-hidden rounded-full ${isAdminView ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
                     <div
-                      className={`h-full rounded-full transition-all ${isAdminView ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-500'}`}
+                      className={`h-full rounded-full transition-all ${isAdminView ? 'bg-gradient-to-r from-violet-500 to-purple-500' : 'bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-500'}`}
                       style={{ width: `${Math.max(4, Math.min(100, profile.trust_score))}%` }}
                     />
                   </div>
@@ -578,12 +716,12 @@ export default function App() {
               )}
               <button
                 onClick={handleLogout}
-                className={isAdminView ? 'btn-admin-secondary mt-4 w-full' : 'btn-secondary mt-4 w-full'}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
               >
                 <IconLogout className="h-4 w-4" /> Log out
               </button>
             </div>
-            <p className={`px-3 text-[11px] leading-relaxed ${isAdminView ? 'text-[var(--adm-text-faint)]' : 'text-slate-400'}`}>
+            <p className="px-4 pb-4 text-[11px] leading-relaxed text-slate-500">
               {isAdminView
                 ? 'Admin Console — staff only. Every action here is an admin action.'
                 : 'Skill Swap Platform with AI Matching — teach what you know, learn what you don’t.'}
@@ -675,8 +813,9 @@ export default function App() {
           {tab === 'admin' && user.is_staff && (
             <AdminPanel
               currentUserId={user.id}
-              adminTheme={adminTheme}
-              onAdminThemeChange={setAdminTheme}
+              tab={adminTab}
+              onTabChange={setAdminTab}
+              externalSearch={adminSearch}
               onMessage={openChatWith}
               onCall={(u) => void callManagerRef.current?.startCall(u)}
             />
@@ -764,11 +903,7 @@ export default function App() {
 
       {/* Bottom nav (mobile) */}
       <nav
-        className={`fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur md:hidden ${
-          isAdminView
-            ? 'border-slate-800 bg-slate-950/95 shadow-[0_-4px_20px_rgba(0,0,0,0.4)]'
-            : 'border-slate-200/80 bg-white/95 shadow-[0_-4px_20px_rgba(15,23,42,0.07)]'
-        }`}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0a1230]/95 shadow-[0_-4px_20px_rgba(2,6,23,0.5)] backdrop-blur md:hidden"
         aria-label="Main mobile"
       >
         <ul className={`grid ${visibleTabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4'}`}>
@@ -778,13 +913,7 @@ export default function App() {
                 onClick={() => setTab(t.id)}
                 aria-current={tab === t.id ? 'page' : undefined}
                 className={`relative flex w-full flex-col items-center gap-0.5 py-3 text-[11px] font-semibold ${
-                  tab === t.id
-                    ? isAdminView
-                      ? 'text-emerald-400'
-                      : 'text-indigo-600'
-                    : isAdminView
-                      ? 'text-slate-500'
-                      : 'text-slate-500'
+                  tab === t.id ? 'text-white' : 'text-slate-400'
                 }`}
               >
                 <t.Icon className="h-5 w-5" />

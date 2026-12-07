@@ -3,6 +3,7 @@ import type { Profile, User } from '../api'
 import { api, ApiError } from '../api'
 import { COUNTRIES } from '../countries'
 import SkillPicker from './SkillPicker'
+import { IconFileText, IconShield, IconSpark, IconUser, SectionCard } from './ui'
 
 const AVAILABILITY_OPTIONS = ['Weekdays', 'Weeknights', 'Weekends', 'Flexible']
 
@@ -124,80 +125,94 @@ export default function ProfilePanel({
         Tell Skill Swap Platform with AI Matching what you can teach and what you want to learn — the AI matcher uses this to find your best swaps.
         Signed in as <span className="font-semibold text-slate-700">@{user.username}</span> · {user.email}
       </p>
-      <form onSubmit={save} className="card mt-6 space-y-6 p-6 sm:p-7">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pf-name">Full name</label>
-          <input id="pf-name" className={inputCls} value={fullName} onChange={(e) => setFullName(e.target.value)} required />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pf-bio">Bio</label>
-          <textarea id="pf-bio" rows={3} className={inputCls} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell others what you do and what you love learning…" />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pf-country">Country</label>
-            <select id="pf-country" className={inputCls} value={country} onChange={(e) => setCountry(e.target.value)} autoComplete="country-name">
-              <option value="">Select country…</option>
-              {COUNTRIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+      <form onSubmit={save} className="mt-6 space-y-6">
+        <SectionCard tone="blue" icon={<IconUser className="h-5 w-5 shrink-0" />} title="Your details" collapsible={false}>
+          <div className="space-y-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pf-name">Full name</label>
+              <input id="pf-name" className={inputCls} value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pf-bio">Bio</label>
+              <textarea id="pf-bio" rows={3} className={inputCls} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell others what you do and what you love learning…" />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pf-country">Country</label>
+                <select id="pf-country" className={inputCls} value={country} onChange={(e) => setCountry(e.target.value)} autoComplete="country-name">
+                  <option value="">Select country…</option>
+                  {COUNTRIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pf-location">City / area</label>
+                <input id="pf-location" className={inputCls} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Bahawalpur" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pf-availability">Availability</label>
+                <select id="pf-availability" className={inputCls} value={availability} onChange={(e) => setAvailability(e.target.value)}>
+                  {AVAILABILITY_OPTIONS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pf-location">City / area</label>
-            <input id="pf-location" className={inputCls} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Bahawalpur" />
+        </SectionCard>
+        <SectionCard tone="green" icon={<IconSpark className="h-5 w-5 shrink-0" />} title="Your skills" collapsible={false}>
+          <div className="space-y-6">
+            <SkillPicker
+              id="pf-teach"
+              label="Superpowers — skills you teach"
+              hint="Other students see these on your profile and can ask you to teach them."
+              selected={teach}
+              onChange={(v) => {
+                setTeach(v)
+                setTeachError('')
+              }}
+              tone="indigo"
+              error={teachError}
+            />
+            <SkillPicker
+              id="pf-learn"
+              label="Growth Desires — skills you want to learn"
+              hint="Students who teach these will see you as a match."
+              selected={learn}
+              onChange={(v) => {
+                setLearn(v)
+                setLearnError('')
+              }}
+              tone="emerald"
+              error={learnError}
+            />
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pf-availability">Availability</label>
-            <select id="pf-availability" className={inputCls} value={availability} onChange={(e) => setAvailability(e.target.value)}>
-              {AVAILABILITY_OPTIONS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
+        </SectionCard>
+        <SectionCard tone="cyan" icon={<IconFileText className="h-5 w-5 shrink-0" />} title="Portfolio" collapsible={false}>
+          <div className="space-y-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pf-portfolio">Portfolio link</label>
+              <input id="pf-portfolio" type="url" className={inputCls} value={portfolioLink} onChange={(e) => setPortfolioLink(e.target.value)} placeholder="https://…" />
+            </div>
+            {error && <div role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-inset ring-red-200">{error}</div>}
+            {toast && <div role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 ring-1 ring-inset ring-emerald-200">{toast}</div>}
+            <button type="submit" disabled={busy} className="btn-primary w-full sm:w-auto">
+              {busy ? 'Saving…' : 'Save & Find AI Matches'}
+            </button>
           </div>
-        </div>
-        <SkillPicker
-          id="pf-teach"
-          label="Superpowers — skills you teach"
-          hint="Other students see these on your profile and can ask you to teach them."
-          selected={teach}
-          onChange={(v) => {
-            setTeach(v)
-            setTeachError('')
-          }}
-          tone="indigo"
-          error={teachError}
-        />
-        <SkillPicker
-          id="pf-learn"
-          label="Growth Desires — skills you want to learn"
-          hint="Students who teach these will see you as a match."
-          selected={learn}
-          onChange={(v) => {
-            setLearn(v)
-            setLearnError('')
-          }}
-          tone="emerald"
-          error={learnError}
-        />
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pf-portfolio">Portfolio link</label>
-          <input id="pf-portfolio" type="url" className={inputCls} value={portfolioLink} onChange={(e) => setPortfolioLink(e.target.value)} placeholder="https://…" />
-        </div>
-        {error && <div role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-inset ring-red-200">{error}</div>}
-        {toast && <div role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 ring-1 ring-inset ring-emerald-200">{toast}</div>}
-        <button type="submit" disabled={busy} className="btn-primary w-full sm:w-auto">
-          {busy ? 'Saving…' : 'Save & Find AI Matches'}
-        </button>
+        </SectionCard>
       </form>
 
-      <form id="change-password" onSubmit={changePassword} className="card mt-6 space-y-4 p-6 sm:p-7">
-        <div>
-          <h2 tabIndex={-1} className="text-lg font-bold tracking-tight text-slate-900">Change Password</h2>
-          <p className="mt-0.5 text-sm text-slate-500">
+      <form id="change-password" onSubmit={changePassword} className="ss-section ss-section-amber mt-6">
+        <div className="ss-section-head">
+          <IconShield className="h-5 w-5 shrink-0" />
+          <h2 tabIndex={-1} className="flex-1">Change Password</h2>
+        </div>
+        <div className="ss-section-body space-y-4">
+          <p className="-mt-1 text-sm text-slate-500">
             Set a password of your own — it takes effect immediately and stays yours. (Your current password is checked first.)
           </p>
-        </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="pw-current">Current password</label>
           <input id="pw-current" type="password" className={inputCls} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required autoComplete="current-password" placeholder="••••••••" />
@@ -215,6 +230,7 @@ export default function ProfilePanel({
         <button type="submit" disabled={pwBusy} className="btn-primary w-full sm:w-auto">
           {pwBusy ? 'Changing…' : 'Change Password'}
         </button>
+        </div>
       </form>
     </div>
   )

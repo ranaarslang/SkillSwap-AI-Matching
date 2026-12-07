@@ -12,7 +12,7 @@ const FEATURES = [
   { title: 'Trusted community', text: 'Every completed session builds a trust score, so you always know who you are learning from.' },
 ]
 
-export default function AuthScreen({ onAuthed, variant, adminTheme = 'gold' }: { onAuthed: (user: User, opts?: { adminLogin?: boolean }) => void; variant?: 'admin'; adminTheme?: AdminTheme }) {
+export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { onAuthed: (user: User, opts?: { adminLogin?: boolean }) => void; variant?: 'admin'; adminTheme?: AdminTheme }) {
   const isAdmin = variant === 'admin'
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [step, setStep] = useState<1 | 2>(1)
@@ -92,7 +92,7 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'gold' }: {
     ? 'mb-1 block text-sm font-medium text-[var(--adm-text)]'
     : 'mb-1 block text-sm font-medium text-slate-700'
   const alertCls = isAdmin
-    ? 'rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300 ring-1 ring-inset ring-red-500/30'
+    ? 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-inset ring-red-200'
     : 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-inset ring-red-200'
 
   return (
@@ -155,7 +155,7 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'gold' }: {
           <div
             className={
               isAdmin
-                ? 'animate-rise rounded-panel border border-[var(--adm-border)] bg-[var(--adm-surface)] p-6 shadow-[0_24px_48px_-16px_rgba(0,0,0,0.6)] sm:p-8'
+                ? 'animate-rise rounded-panel border border-[var(--adm-border)] bg-[var(--adm-surface)] p-6 shadow-[0_24px_48px_-16px_rgba(30,27,75,0.25)] sm:p-8'
                 : 'animate-rise rounded-panel border border-slate-200/90 bg-white p-6 shadow-lift sm:p-8'
             }
           >
@@ -167,7 +167,7 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'gold' }: {
                   </span>
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--adm-accent)]">Admin Console</p>
-                    <h2 className="text-xl font-extrabold tracking-tight text-white">Admin Login</h2>
+                    <h2 className="text-xl font-extrabold tracking-tight text-[var(--adm-text)]">Admin Login</h2>
                     <p className="text-sm text-[var(--adm-text-dim)]">Staff only — sign in to manage the platform.</p>
                   </div>
                 </div>

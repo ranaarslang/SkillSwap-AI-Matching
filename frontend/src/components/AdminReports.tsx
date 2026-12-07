@@ -86,7 +86,7 @@ export default function AdminReports() {
         </button>
       </div>
       {error && (
-        <div role="alert" className="mb-3 rounded-lg bg-red-500/10 px-3 py-2.5 text-sm text-red-400 ring-1 ring-inset ring-red-500/30">
+        <div role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700 ring-1 ring-inset ring-red-200">
           {error}
         </div>
       )}
@@ -112,7 +112,7 @@ export default function AdminReports() {
                       {displayName(r.reporter)} reported {displayName(r.reported_user)}
                       <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ring-inset ${
                         r.status === 'open'
-                          ? 'bg-amber-500/15 text-amber-300 ring-amber-500/30'
+                          ? 'bg-amber-50 text-amber-700 ring-amber-200'
                           : 'bg-[var(--adm-accent-soft)] text-[var(--adm-accent-text)] ring-[var(--adm-accent-ring)]'
                       }`}>
                         {r.status === 'open' ? 'Open' : `Resolved · ${r.action_taken.replace('_', ' ')}`}

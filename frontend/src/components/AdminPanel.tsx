@@ -3,6 +3,7 @@ import type { AdminStats, AdminUser, ChatMessage, MatchProfile, Review, SessionI
 import { api, ApiError, displayName, formatLocation } from '../api'
 import { Avatar, Chip, StatusBadge } from './ui'
 import AdminUserDetail from './AdminUserDetail'
+import AdminDashboard from './AdminDashboard'
 import AdminReports from './AdminReports'
 import AdminSkills from './AdminSkills'
 import AdminAnalytics from './AdminAnalytics'
@@ -10,32 +11,34 @@ import AdminAnnouncements from './AdminAnnouncements'
 import AdminAuditLog from './AdminAuditLog'
 import AdminExport from './AdminExport'
 
-/** Round 4 — the admin console has three switchable dark themes (the
- * user picks one; the choice persists in localStorage). All three stay
- * dark and clearly distinct from the light student app; only the
- * accent combination changes. */
-export type AdminTheme = 'gold' | 'emerald' | 'copper'
-export const ADMIN_THEMES: { id: AdminTheme; label: string; dot: string; hint: string }[] = [
-  { id: 'gold', label: 'Midnight Gold', dot: '#F2B33D', hint: 'Deep midnight navy + warm gold (default)' },
-  { id: 'emerald', label: 'Emerald Noir', dot: '#34D399', hint: 'Deep green-charcoal + emerald' },
-  { id: 'copper', label: 'Graphite Copper', dot: '#E8935A', hint: 'Warm graphite + copper' },
-]
+/** CRM Dashboard design (user-chosen reference, 2026-12-07): the admin
+ * console is a purple-gradient, light-canvas dashboard with a dark
+ * navy sidebar (App.tsx) — one look, no theme picker. The old
+ * gold/emerald/copper themes were rejected by the user and are gone;
+ * AdminTheme survives only as a type so AuthScreen's prop stays
+ * valid. */
+export type AdminTheme = 'crm'
+export type AdminTab = 'dashboard' | 'users' | 'sessions' | 'reviews' | 'approvals' | 'reports' | 'skills' | 'analytics' | 'announcements' | 'audit' | 'export'
 
 interface Props {
   currentUserId: number
-  adminTheme: AdminTheme
-  onAdminThemeChange: (t: AdminTheme) => void
+  /** Controlled by App.tsx so the desktop sidebar can list the sections
+   * (CRM layout); falls back to internal state if not provided. */
+  tab?: AdminTab
+  onTabChange?: (t: AdminTab) => void
+  /** A search query from the App top bar: applied to the Users tab. */
+  externalSearch?: string
   onMessage: (profile: MatchProfile) => void
   /** Place an in-app video call to a user (App owns the CallManager). */
   onCall: (user: User) => void
 }
 
-type AdminTab = 'users' | 'sessions' | 'reviews' | 'approvals' | 'reports' | 'skills' | 'analytics' | 'announcements' | 'audit' | 'export'
-
 const SESSION_STATUSES = ['', 'PENDING', 'ACCEPTED', 'COMPLETED', 'CANCELLED']
 
-export default function AdminPanel({ currentUserId, adminTheme, onAdminThemeChange, onMessage, onCall }: Props) {
-  const [tab, setTab] = useState<AdminTab>('users')
+export default function AdminPanel({ currentUserId, tab: controlledTab, onTabChange, externalSearch, onMessage, onCall }: Props) {
+  const [internalTab, setInternalTab] = useState<AdminTab>('dashboard')
+  const tab = controlledTab ?? internalTab
+  const setTab = onTabChange ?? setInternalTab
   const [detailUserId, setDetailUserId] = useState<number | null>(null)
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [users, setUsers] = useState<AdminUser[]>([])
@@ -111,6 +114,18 @@ export default function AdminPanel({ currentUserId, adminTheme, onAdminThemeChan
       loadApprovals()
     }
   }, [tab, loadUsers, loadApprovals])
+
+  // Header search (App top bar): an outside query jumps to the Users
+  // tab and filters it. Guarded by a ref so the same query is applied
+  // once, not on every render.
+  const prevExternalSearch = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (!externalSearch?.trim()) return
+    if (prevExternalSearch.current === externalSearch) return
+    prevExternalSearch.current = externalSearch
+    setTab('users')
+    void searchUsers(externalSearch)
+  }, [externalSearch, setTab])
 
   // While the Approvals tab is open, a new held message can arrive at
   // any time — poll the queue so the admin sees it without leaving the
@@ -217,50 +232,30 @@ export default function AdminPanel({ currentUserId, adminTheme, onAdminThemeChan
     }
   }
 
-  const statCards = stats
-    ? [
-        { value: stats.total_users, label: 'Total users', sub: `${stats.total_students} students` },
-        { value: stats.total_sessions, label: 'Total sessions', sub: `${stats.sessions_pending} pending · ${stats.sessions_completed} completed` },
-        { value: stats.total_messages, label: 'Total messages', sub: 'Across all chats' },
-        { value: stats.total_reviews, label: 'Total reviews', sub: 'Session feedback' },
-        { value: stats.average_trust_score, label: 'Avg trust score', sub: 'Out of 100' },
-      ]
-    : []
+  const TAB_TITLES: Record<AdminTab, { title: string; sub: string }> = {
+    dashboard: { title: 'Dashboard', sub: 'Platform overview — users, sessions, approvals and growth at a glance.' },
+    users: { title: 'Users', sub: 'Every account on the platform — search, view, activate or deactivate.' },
+    sessions: { title: 'Sessions', sub: 'All booked skill swaps — filter by status, cancel if needed.' },
+    reviews: { title: 'Reviews', sub: 'Session feedback — deleting a review recalculates the trust score.' },
+    approvals: { title: 'Message Approvals', sub: 'Held chat messages (a phone number or a link) — approve to deliver, reject to block.' },
+    reports: { title: 'Reports', sub: 'User reports — review and resolve.' },
+    skills: { title: 'Skills', sub: 'The skill catalog — what students pick at signup and profile edit.' },
+    analytics: { title: 'Analytics', sub: 'Growth and session trends, computed live from the platform data.' },
+    announcements: { title: 'Announcements', sub: 'Messages shown to every student at the top of their app.' },
+    audit: { title: 'Audit Log', sub: 'Every admin action, recorded.' },
+    export: { title: 'Export', sub: 'Download platform data as CSV.' },
+  }
 
   return (
     <div className="space-y-8">
       <div>
         <p className="eyebrow">Staff Only</p>
-        <h1 className="page-title mt-1">Admin Panel</h1>
-        <p className="mt-1 text-sm text-[var(--adm-text-dim)]">
-          Platform overview, user management, sessions and review moderation. Staff only.
-        </p>
-        {/* Round 4 — theme picker. Three dark professional combinations;
-            the user taps one and it sticks (localStorage). */}
-        <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Admin console theme">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--adm-text-faint)]">Theme</span>
-          {ADMIN_THEMES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => onAdminThemeChange(t.id)}
-              aria-pressed={adminTheme === t.id}
-              title={t.hint}
-              className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset transition-colors ${
-                adminTheme === t.id
-                  ? 'bg-[var(--adm-accent-soft)] text-[var(--adm-accent-text)] ring-[var(--adm-accent-ring)]'
-                  : 'text-[var(--adm-text-dim)] ring-[var(--adm-border-strong)] hover:text-[var(--adm-text)]'
-              }`}
-            >
-              <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: t.dot }} />
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <h1 className="page-title mt-1">{TAB_TITLES[tab].title}</h1>
+        <p className="mt-1 text-sm text-[var(--adm-text-dim)]">{TAB_TITLES[tab].sub}</p>
       </div>
 
       {error && (
-        <div role="alert" className="rounded-lg bg-red-500/10 px-3 py-2.5 text-sm text-red-400 ring-1 ring-inset ring-red-500/30">
+        <div role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700 ring-1 ring-inset ring-red-200">
           {error}
         </div>
       )}
@@ -285,26 +280,12 @@ export default function AdminPanel({ currentUserId, adminTheme, onAdminThemeChan
       ) : (
         <>
 
-      {/* Stats */}
-      {loading ? (
-        <p className="text-sm text-[var(--adm-text-dim)]">Loading admin data…</p>
-      ) : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          {statCards.map((s) => (
-            <div key={s.label} className="stat-card p-4">
-              <div className="pt-1 text-3xl font-extrabold tracking-tight text-[var(--adm-text)]">{s.value}</div>
-              <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--adm-text-faint)]">{s.label}</div>
-              <div className="mt-1 text-xs text-[var(--adm-text-dim)]">{s.sub}</div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Section tabs — 10 sections now (round 4); wraps to two rows on
-          narrow screens. */}
-      <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--adm-surface-2)] p-1" role="tablist" aria-label="Admin sections">
+      {/* Section tabs — phones only: on desktop the sidebar lists the
+          sections (CRM layout). 11 sections now, including Dashboard. */}
+      <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--adm-surface-2)] p-1 md:hidden" role="tablist" aria-label="Admin sections">
         {(
           [
+            { id: 'dashboard', label: 'Dashboard' },
             { id: 'users', label: `Users (${users.length})` },
             { id: 'sessions', label: `Sessions (${sessions.length})` },
             { id: 'reviews', label: `Reviews (${reviews.length})` },
@@ -331,6 +312,19 @@ export default function AdminPanel({ currentUserId, adminTheme, onAdminThemeChan
           </button>
         ))}
       </div>
+
+      {tab === 'dashboard' && (
+        <AdminDashboard
+          stats={stats}
+          users={users}
+          sessions={sessions}
+          approvals={approvals}
+          loading={loading}
+          onTabChange={setTab}
+          onViewUser={setDetailUserId}
+          onDecideApproval={decideApproval}
+        />
+      )}
 
       {tab === 'users' && (
         <section>
@@ -383,7 +377,7 @@ export default function AdminPanel({ currentUserId, adminTheme, onAdminThemeChan
                             <div className="min-w-0">
                               <p className="font-semibold text-[var(--adm-text)]">
                                 {displayName(u.user)}
-                                {u.is_staff && <span className="ml-2 rounded-full bg-[var(--adm-bg)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Admin</span>}
+                                {u.is_staff && <span className="ml-2 rounded-full bg-[var(--adm-accent)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Admin</span>}
                               </p>
                               <p className="truncate text-xs text-[var(--adm-text-dim)]">@{u.user.username} · {u.user.email}</p>
                             </div>
@@ -501,7 +495,7 @@ export default function AdminPanel({ currentUserId, adminTheme, onAdminThemeChan
                               </button>
                             </span>
                           ) : (
-                            <button onClick={() => setConfirmCancelId(s.id)} className="rounded-lg border border-red-500/40 px-2.5 py-1 text-xs font-semibold text-red-400 hover:bg-red-500/100/10">
+                            <button onClick={() => setConfirmCancelId(s.id)} className="rounded-lg border border-red-300 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">
                               Cancel
                             </button>
                           ))}
@@ -554,7 +548,7 @@ export default function AdminPanel({ currentUserId, adminTheme, onAdminThemeChan
                     ) : (
                       <button
                         onClick={() => setConfirmDeleteId(r.id)}
-                        className="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/100/10"
+                        className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
                       >
                         Delete
                       </button>
@@ -588,7 +582,7 @@ export default function AdminPanel({ currentUserId, adminTheme, onAdminThemeChan
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-[var(--adm-text)]">
                         {displayName(m.sender)} → {displayName(m.recipient)}
-                        <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-300 ring-1 ring-inset ring-amber-500/30">
+                        <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 ring-1 ring-inset ring-amber-200">
                           {m.flag_reason ? `Flagged: ${m.flag_reason}` : 'Flagged'}
                         </span>
                       </p>
