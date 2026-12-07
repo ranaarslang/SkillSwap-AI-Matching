@@ -257,13 +257,7 @@ export default function ChatHub(props: Props) {
   )
 
   return (
-    <div className="space-y-8">
-      <div>
-        <p className="eyebrow">Messages &amp; Scheduling</p>
-        <h1 className="page-title mt-1">Chat &amp; Scheduler Hub</h1>
-        <p className="text-sm text-slate-500">Message your matches, then lock in a swap session.</p>
-      </div>
-
+    <div className="space-y-4">
       <SectionCard tone="blue" icon={<IconChat className="h-5 w-5 shrink-0" />} title="Conversations" collapsible={false}>
       <div className="card overflow-hidden">
         <div className="grid md:grid-cols-[300px_1fr] min-h-[480px]">

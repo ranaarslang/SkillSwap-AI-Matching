@@ -367,49 +367,57 @@ a:focus-visible {
   /* ---- Student panel — school-dashboard design (user reference,
      2026-12-07) ------------------------------------------------------- */
   /* Grouped card sections: a soft pastel section background, a deeper
-     pastel header band (icon + title + count), and white icon tiles /
-     content cards inside — the same visual rhythm as the reference
-     screenshot (blue / green / purple / amber / cyan bands). */
+     pastel header band (icon + title + collapse glyph), and white icon
+     tiles / content cards inside — the same visual rhythm as the
+     reference screenshot, colour-matched to it (blue / green / purple /
+     amber / cyan bands on a light blue-grey canvas). Band titles are
+     dark navy on every tone, exactly like the reference. */
   .ss-section {
-    --ss-bg: #eef4ff;
-    --ss-head: #dbeafe;
-    --ss-head-text: #1e3a8a;
-    --ss-border: #dbe7fd;
+    --ss-bg: #eaf1fe;
+    --ss-head: #d8e6fd;
+    --ss-head-text: #0f172a;
+    --ss-border: #c6d8fb;
     background: var(--ss-bg);
     border: 1px solid var(--ss-border);
-    border-radius: 1.25rem;
-    box-shadow: var(--shadow-card);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 0.08);
     overflow: hidden;
   }
   .ss-section-green {
-    --ss-bg: #ecfdf3;
-    --ss-head: #d1fadf;
-    --ss-head-text: #14532d;
-    --ss-border: #bbf7d0;
+    --ss-bg: #e4f9ea;
+    --ss-head: #c9f0d4;
+    --ss-head-text: #0f172a;
+    --ss-border: #abe6c0;
   }
   .ss-section-purple {
-    --ss-bg: #f5f1fe;
-    --ss-head: #ede9fe;
-    --ss-head-text: #4c1d95;
-    --ss-border: #ddd6fe;
+    --ss-bg: #f5ecfc;
+    --ss-head: #ebddfb;
+    --ss-head-text: #0f172a;
+    --ss-border: #dcc8f6;
   }
   .ss-section-amber {
-    --ss-bg: #fffaeb;
-    --ss-head: #fef0c7;
-    --ss-head-text: #713f12;
-    --ss-border: #fde68a;
+    --ss-bg: #fdf6d5;
+    --ss-head: #fdeeb3;
+    --ss-head-text: #0f172a;
+    --ss-border: #f9df9e;
   }
   .ss-section-cyan {
-    --ss-bg: #ecfeff;
-    --ss-head: #cffafe;
-    --ss-head-text: #164e63;
-    --ss-border: #a5f3fc;
+    --ss-bg: #def6fa;
+    --ss-head: #c3edf5;
+    --ss-head-text: #0f172a;
+    --ss-border: #a4e2ee;
+  }
+  .ss-section-pink {
+    --ss-bg: #fceaf2;
+    --ss-head: #f9d3e5;
+    --ss-head-text: #0f172a;
+    --ss-border: #f4bcd8;
   }
   .ss-section-head {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.7rem 1rem;
+    padding: 0.65rem 1rem;
     background: var(--ss-head);
     color: var(--ss-head-text);
   }
@@ -422,19 +430,15 @@ a:focus-visible {
   .ss-section-body {
     padding: 1rem;
   }
-  @media (min-width: 640px) {
-    .ss-section-body {
-      padding: 1.25rem;
-    }
-  }
-  /* White icon tile inside a pastel section (icon in a coloured
-     circle + label underneath), like the reference tiles. */
+  /* White icon tile inside a pastel section (coloured icon on top, bold
+     label underneath, centred), like the reference tiles — flat icon,
+     no coloured circle behind it. */
   .ss-tile {
     background: #fff;
     border: 1px solid rgb(226 232 240 / 0.9);
-    border-radius: 1rem;
-    box-shadow: var(--shadow-card);
-    padding: 1rem 0.75rem;
+    border-radius: 0.625rem;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+    padding: 1rem 0.5rem 0.875rem;
     text-align: center;
     transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
   }

@@ -47,7 +47,7 @@ function MatchCard({
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <button onClick={onViewProfile} className="truncate text-[15px] font-bold text-slate-900 hover:text-indigo-700 hover:underline">
+            <button onClick={onViewProfile} className="min-w-0 truncate text-[15px] font-bold text-slate-900 hover:text-indigo-700 hover:underline">
               {displayName(profile.user)}
             </button>
             {profile.verified_badge && <VerifiedBadge />}
@@ -59,15 +59,17 @@ function MatchCard({
             </p>
           )}
         </div>
-        <div className="flex flex-col items-end gap-1.5">
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
           {isMatch ? (
             <ScoreRing score={profile.match_score} />
           ) : (
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500 ring-1 ring-inset ring-slate-200">below 50%</span>
           )}
-          <TrustBadge score={profile.trust_score} />
-          <RatingStars average={profile.average_rating} count={profile.review_count} />
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <TrustBadge score={profile.trust_score} />
+        <RatingStars average={profile.average_rating} count={profile.review_count} />
       </div>
 
       {why.length > 0 && <p className="rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-sm font-medium leading-relaxed text-emerald-800 ring-1 ring-inset ring-emerald-100">{why.join(' · ')}</p>}
@@ -132,7 +134,7 @@ function DirectoryCard({
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <button onClick={onViewProfile} className="truncate text-[15px] font-bold text-slate-900 hover:text-indigo-700 hover:underline">
+            <button onClick={onViewProfile} className="min-w-0 truncate text-[15px] font-bold text-slate-900 hover:text-indigo-700 hover:underline">
               {displayName(profile.user)}
             </button>
             {profile.verified_badge && <VerifiedBadge />}
@@ -144,10 +146,10 @@ function DirectoryCard({
             </p>
           )}
         </div>
-        <div className="flex flex-col items-end gap-1.5">
-          <TrustBadge score={profile.trust_score} />
-          <RatingStars average={profile.average_rating} count={profile.review_count} />
-        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <TrustBadge score={profile.trust_score} />
+        <RatingStars average={profile.average_rating} count={profile.review_count} />
       </div>
       {profile.teach_skills?.length > 0 && (
         <div>
@@ -232,26 +234,20 @@ export default function Dashboard(props: Props) {
   const totalResults = filteredMatches.length + filteredCommunity.length
 
   return (
-    <div className="space-y-8">
-      <div>
-        <p className="eyebrow">AI Match Dashboard</p>
-        <h1 className="page-title mt-1">People made for your next swap</h1>
-        <p className="page-sub">Ranked by AI match score from your teaching and learning skills. Click any name to see their full profile.</p>
-      </div>
-
+    <div className="space-y-4">
       {/* Stats row — real numbers from the API only, as white icon tiles
-          inside a blue pastel section (school-dashboard design). */}
+          inside a blue pastel section (school-dashboard design). The
+          tiles are flat-icon tiles like the reference: coloured icon,
+          big number, small-caps label. */}
       <SectionCard tone="blue" icon={<IconSpark className="h-5 w-5 shrink-0" />} title="Your snapshot" collapsible={false}>
         <div className="grid grid-cols-3 gap-3">
           {[
-            { value: matches.length, label: 'AI matches (50%+)', Icon: IconSpark, circle: 'bg-indigo-100 text-indigo-600' },
-            { value: community.length, label: 'In the community', Icon: IconUsers, circle: 'bg-emerald-100 text-emerald-600' },
-            { value: props.sessionCount, label: 'Your sessions', Icon: IconCalendar, circle: 'bg-amber-100 text-amber-600' },
+            { value: matches.length, label: 'AI matches (50%+)', Icon: IconSpark, iconCls: 'text-indigo-600' },
+            { value: community.length, label: 'In the community', Icon: IconUsers, iconCls: 'text-emerald-600' },
+            { value: props.sessionCount, label: 'Your sessions', Icon: IconCalendar, iconCls: 'text-amber-600' },
           ].map((s) => (
             <div key={s.label} className="ss-tile">
-              <span className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${s.circle}`}>
-                <s.Icon className="h-6 w-6" />
-              </span>
+              <s.Icon className={`mx-auto h-8 w-8 ${s.iconCls}`} />
               <div className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{s.value}</div>
               <div className="mt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">{s.label}</div>
             </div>

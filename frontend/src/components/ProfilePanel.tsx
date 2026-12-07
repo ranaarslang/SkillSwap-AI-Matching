@@ -119,13 +119,7 @@ export default function ProfilePanel({
 
   return (
     <div className="max-w-2xl">
-      <p className="eyebrow">Your Skill Account</p>
-      <h1 className="page-title mt-1">Create Your Skill Account</h1>
-      <p className="page-sub">
-        Tell Skill Swap Platform with AI Matching what you can teach and what you want to learn — the AI matcher uses this to find your best swaps.
-        Signed in as <span className="font-semibold text-slate-700">@{user.username}</span> · {user.email}
-      </p>
-      <form onSubmit={save} className="mt-6 space-y-6">
+      <form onSubmit={save} className="space-y-4">
         <SectionCard tone="blue" icon={<IconUser className="h-5 w-5 shrink-0" />} title="Your details" collapsible={false}>
           <div className="space-y-4">
             <div>

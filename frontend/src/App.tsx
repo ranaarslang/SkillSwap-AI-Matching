@@ -37,14 +37,142 @@ const TABS: TabDef[] = [
 
 const ADMIN_TAB: TabDef = { id: 'admin', label: 'Admin Panel', short: 'Admin', Icon: IconShield }
 
-/** Sidebar groups — school-dashboard design (user reference 2026-12-07):
- * dark navy sidebar, grouped navigation with icons, active item on a
- * blue pill (student) / purple gradient pill (admin). */
-const STUDENT_SIDEBAR_GROUPS: { heading: string; items: TabDef[] }[] = [
-  { heading: 'Learn', items: [TABS[1], TABS[0]] },
-  { heading: 'Connect', items: [TABS[2]] },
-  { heading: 'Grow', items: [TABS[3]] },
-]
+/** Student sidebar — faithful replica of the school-dashboard reference
+ * (user screenshot 2026-12-07): full-height dark navy sidebar, small-caps
+ * group headers, icon rows, bright-blue active pill, green for a positive
+ * action, red for log out. Every item is a real destination — no dead
+ * buttons. The same content renders in the desktop sidebar and in the
+ * phone drawer. */
+type StudentNavItem = {
+  id: string
+  label: string
+  Icon: (p: { className?: string }) => JSX.Element
+  onClick: () => void
+  active?: boolean
+  accent?: 'green' | 'red'
+  badge?: number
+}
+
+type StudentNavGroup = { heading: string; items: StudentNavItem[] }
+
+function StudentSidebarContent({
+  groups,
+  searchQuery,
+  onSearchChange,
+  onSearchCommit,
+  searchRef,
+  user,
+  profile,
+  onBrandClick,
+  onUserCardClick,
+  afterNavigate,
+}: {
+  groups: StudentNavGroup[]
+  searchQuery: string
+  onSearchChange: (v: string) => void
+  onSearchCommit?: () => void
+  searchRef?: (el: HTMLInputElement | null) => void
+  user: User
+  profile: Profile | null
+  onBrandClick: () => void
+  onUserCardClick: () => void
+  afterNavigate?: () => void
+}) {
+  return (
+    <>
+      {/* Brand — the reference's gold "★ Student Report" line, as our own
+          lockup: Option B logo + exact product name, gold eyebrow. */}
+      <button onClick={() => { onBrandClick(); afterNavigate?.() }} className="flex w-full items-center gap-3 px-4 pb-3 pt-4 text-left" aria-label="Skill Swap Platform with AI Matching — go to dashboard">
+        <LogoMark className="h-10 w-10 ring-1 ring-white/20" />
+        <span className="leading-tight">
+          <span className="block text-[15px] font-extrabold tracking-tight text-white">Skill Swap Platform</span>
+          <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-amber-300">with AI Matching</span>
+        </span>
+      </button>
+      {/* Search lives in the sidebar (there is no top bar in the
+          reference): it filters matches and runs the live directory
+          search, exactly like the old navbar search did. */}
+      <div className="px-3 pb-3">
+        <div className="relative">
+          <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            ref={searchRef}
+            type="search"
+            value={searchQuery}
+            onChange={(e) => {
+              onSearchChange(e.target.value)
+              if (e.target.value.trim().length >= 2) onSearchCommit?.()
+            }}
+            placeholder="Search people, skills…"
+            aria-label="Search matches"
+            className="w-full rounded-lg border border-white/10 bg-white/10 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-400 focus:border-blue-400/60 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+          />
+        </div>
+      </div>
+      <div className="flex-1 space-y-4 px-3 pb-4">
+        {groups.map((g) => (
+          <div key={g.heading}>
+            <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">{g.heading}</p>
+            <ul className="space-y-0.5">
+              {g.items.map((item) => (
+                <li key={item.id}>
+                  <button
+                    onClick={() => { item.onClick(); afterNavigate?.() }}
+                    aria-current={item.active ? 'page' : undefined}
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
+                      item.active
+                        ? 'bg-blue-600 text-white shadow-md'
+                        : item.accent === 'green'
+                          ? 'text-green-400 hover:bg-white/5 hover:text-green-300'
+                          : item.accent === 'red'
+                            ? 'text-red-400 hover:bg-red-500/10 hover:text-red-300'
+                            : 'text-slate-200 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <item.Icon className="h-[18px] w-[18px] shrink-0" />
+                    <span className="min-w-0 flex-1">{item.label}</span>
+                    {typeof item.badge === 'number' && item.badge > 0 && (
+                      <span className="rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white">{item.badge}</span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {/* User card pinned at the bottom (tap → your skill account). */}
+      <div className="border-t border-white/10 px-4 py-3">
+        <button onClick={() => { onUserCardClick(); afterNavigate?.() }} className="flex w-full items-center gap-3 rounded-lg text-left transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400" aria-label="Open your skill account">
+          <Avatar user={user} color={profile?.avatar_color} />
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-bold text-white">{displayName(user)}</span>
+            <span className="block truncate text-xs text-slate-400">{user.email}</span>
+            {profile && (
+              <span className="mt-0.5 block text-xs font-semibold text-slate-400">
+                <span className="text-amber-400">★</span> {profile.trust_score} trust{profile.verified_badge ? ' · ✓ Verified' : ''}
+              </span>
+            )}
+          </span>
+        </button>
+        {profile && (
+          <div className="mt-2">
+            <div className="flex justify-between text-[11px] font-semibold text-slate-500">
+              <span>Trust score</span>
+              <span className="text-slate-300">{profile.trust_score} / 100</span>
+            </div>
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-500 transition-all"
+                style={{ width: `${Math.max(4, Math.min(100, profile.trust_score))}%` }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
 
 const ADMIN_SIDEBAR_GROUPS: { heading: string; items: { id: AdminTab; label: string; Icon: (p: { className?: string }) => JSX.Element }[] }[] = [
   {
@@ -119,6 +247,16 @@ export default function App() {
   // menu on every width.
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const profileMenuRef = useRef<HTMLDivElement | null>(null)
+  // Student sidebar drawer (phones only — the desktop sidebar is always
+  // visible; the reference is a desktop layout, so the drawer is the
+  // phone equivalent of the same sidebar).
+  const [studentDrawerOpen, setStudentDrawerOpen] = useState(false)
+  // "Find People" focuses the desktop sidebar search after navigating.
+  const desktopSearchRef = useRef<HTMLInputElement | null>(null)
+  const focusSidebarSearch = useCallback(() => {
+    setTab('dashboard')
+    window.setTimeout(() => desktopSearchRef.current?.focus(), 60)
+  }, [])
 
   const loadAll = useCallback(async () => {
     setLoading(true)
@@ -388,6 +526,51 @@ export default function App() {
   // Staff users get the Admin entry; everyone else never sees it.
   const visibleTabs: TabDef[] = user?.is_staff ? [...TABS, ADMIN_TAB] : TABS
 
+  // Student sidebar groups — the reference's grouped nav, with SkillSwap's
+  // own destinations. Every item navigates somewhere real: the four tabs,
+  // Find People (dashboard + focus the sidebar search), My Sessions (the
+  // sessions list inside the Chat Hub), Change Password and Log out.
+  const studentNavGroups: StudentNavGroup[] = [
+    {
+      heading: 'Dashboard',
+      items: [
+        { id: 'dashboard', label: 'AI Match Dashboard', Icon: IconSpark, onClick: () => setTab('dashboard'), active: tab === 'dashboard' },
+        { id: 'profile', label: 'My Skill Account', Icon: IconUser, onClick: () => setTab('profile'), active: tab === 'profile' },
+      ],
+    },
+    {
+      heading: 'Connect',
+      items: [
+        { id: 'chat', label: 'Chat & Scheduler Hub', Icon: IconChat, onClick: () => setTab('chat'), active: tab === 'chat', badge: unreadTotal },
+        { id: 'find', label: 'Find People', Icon: IconSearch, onClick: focusSidebarSearch, accent: 'green' },
+      ],
+    },
+    {
+      heading: 'Grow',
+      items: [
+        { id: 'feedback', label: 'Session Feedback Hub', Icon: IconStar, onClick: () => setTab('feedback'), active: tab === 'feedback' },
+        { id: 'sessions', label: 'My Sessions', Icon: IconCalendar, onClick: () => setTab('chat') },
+      ],
+    },
+    {
+      heading: 'Account',
+      items: [
+        { id: 'change-password', label: 'Change Password', Icon: IconShield, onClick: openChangePassword },
+        { id: 'logout', label: 'Log out', Icon: IconLogout, onClick: () => void handleLogout(), accent: 'red' },
+      ],
+    },
+  ]
+  const studentSidebarProps = {
+    groups: studentNavGroups,
+    searchQuery,
+    onSearchChange: handleSearchChange,
+    searchRef: (el: HTMLInputElement | null) => { desktopSearchRef.current = el },
+    user: user as User,
+    profile,
+    onBrandClick: () => setTab('dashboard'),
+    onUserCardClick: () => setTab('profile'),
+  }
+
   // The admin area is a different product surface — the CRM Dashboard
   // look the user picked (2026-12-07): purple/violet accents on a
   // light lavender canvas with a dark navy sidebar, so it can never be
@@ -425,29 +608,17 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen ${isAdminView ? 'bg-[var(--adm-bg)] text-[var(--adm-text)]' : ''}`}
+      className={`min-h-screen ${isAdminView ? 'bg-[var(--adm-bg)] text-[var(--adm-text)]' : 'bg-[#edf1f7]'}`}
       data-admin-theme={isAdminView ? 'crm' : undefined}
       style={isAdminView ? { backgroundImage: 'var(--adm-glow)' } : undefined}
     >
-      {/* Top bar — flex-wrap so the search input stays visible on phone widths */}
-      <header
-        className={`sticky top-0 z-40 border-b backdrop-blur ${
-          isAdminView
-            ? 'border-[var(--adm-border)] bg-[var(--adm-bg)]/95 shadow-[0_1px_12px_rgba(30,27,75,0.08)]'
-            : 'border-violet-400/20 bg-gradient-to-r from-indigo-950 via-[#1b1740] to-violet-950 shadow-[0_8px_30px_-6px_rgba(30,27,75,0.7)]'
-        }`}
-      >
-        {/* Student-only dark-premium dressing: a soft violet glow wash plus a
-            bright gradient hairline along the bottom edge. Admin keeps its
-            plain dark border. */}
-        {!isAdminView && (
-          <>
-            <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(40rem_10rem_at_12%_-40%,rgba(139,92,246,0.35),transparent_60%),radial-gradient(30rem_8rem_at_88%_-30%,rgba(56,189,248,0.22),transparent_60%)]" />
-            <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-violet-400 via-fuchsia-400 to-sky-400" />
-          </>
-        )}
-        <div className="relative mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
-          {isAdminView ? (
+      {/* Top bar — admin console only. The student view has NO top bar
+          in the reference design (sidebar + content only); on phones a
+          slim dark bar with a hamburger opens the same sidebar as a
+          drawer. */}
+      {isAdminView ? (
+        <header className="sticky top-0 z-40 border-b border-[var(--adm-border)] bg-[var(--adm-bg)]/95 shadow-[0_1px_12px_rgba(30,27,75,0.08)] backdrop-blur">
+          <div className="relative mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
             <button onClick={() => setTab('dashboard')} className="flex shrink-0 items-center gap-2.5 text-left" aria-label="Admin Console — back to student app">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--adm-btn-from)] to-[var(--adm-btn-to)] text-white shadow-lg">
                 <IconShield className="h-5 w-5" />
@@ -457,28 +628,6 @@ export default function App() {
                 <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--adm-accent)]">Skill Swap Platform</span>
               </span>
             </button>
-          ) : (
-            <button onClick={() => setTab('dashboard')} className="group flex shrink-0 items-center gap-3 text-left transition hover:opacity-95" aria-label="Skill Swap Platform with AI Matching — go to dashboard">
-              <LogoMark className="h-11 w-11 ring-1 ring-violet-300/50 shadow-[0_0_22px_rgba(167,139,250,0.55)] transition group-hover:shadow-[0_0_28px_rgba(167,139,250,0.75)]" />
-              <span className="leading-tight">
-                <span className="block text-[17px] font-extrabold tracking-tight text-white">Skill Swap <span className="bg-gradient-to-r from-violet-300 to-sky-300 bg-clip-text text-transparent">Platform</span></span>
-                <span className="block text-[11px] font-bold uppercase tracking-[0.18em] text-violet-300">with AI Matching</span>
-              </span>
-            </button>
-          )}
-          {!isAdminView && (
-            <div className="relative min-w-[180px] flex-1 sm:mx-4 sm:max-w-md">
-              <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-indigo-200/70" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Search people, skills…"
-                aria-label="Search matches"
-                className="search w-full rounded-full border border-white/15 bg-white/10 py-2 pl-10 pr-4 text-sm text-white shadow-sm placeholder:text-indigo-200/60 focus:border-violet-300/60 focus:bg-white/15 focus:outline-none focus:ring-4 focus:ring-violet-400/25"
-              />
-            </div>
-          )}
           {isAdminView && (
             <>
               <form
@@ -515,75 +664,44 @@ export default function App() {
               </button>
             </>
           )}
-          {/* Header account menu — the ONLY Log out / Settings entry
-              reachable on phones: the desktop sidebar (and its Log out
-              button) is hidden below the md breakpoint. The chip is a
-              real button that opens a tap menu on every width. */}
+          {/* Admin header account menu (tap menu — the admin console has
+              no sidebar account section on phones). */}
           <div ref={profileMenuRef} className="relative ml-auto flex shrink-0 items-center gap-2">
-            {isAdminView ? (
-              <button
-                type="button"
-                onClick={() => setProfileMenuOpen((o) => !o)}
-                aria-haspopup="menu"
-                aria-expanded={profileMenuOpen}
-                aria-label="Account menu"
-                className="flex cursor-pointer items-center gap-2 rounded-full border border-[var(--adm-border)] bg-[var(--adm-surface)] py-1 pl-1 pr-2.5 shadow-sm transition hover:bg-violet-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--adm-accent)]"
-              >
-                <Avatar user={user} color={profile?.avatar_color} size="sm" />
-                <span className="hidden text-sm font-semibold text-[var(--adm-text)] sm:block">{displayName(user)}</span>
-                <span className="hidden rounded-full bg-[var(--adm-accent-soft)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--adm-accent-text)] ring-1 ring-inset ring-[var(--adm-accent-ring)] sm:block">
-                  Staff
-                </span>
-                <span aria-hidden className="text-[10px] text-[var(--adm-text-dim)]">▾</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setProfileMenuOpen((o) => !o)}
-                aria-haspopup="menu"
-                aria-expanded={profileMenuOpen}
-                aria-label="Account menu"
-                className="flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/10 py-1 pl-1 pr-2.5 shadow-sm backdrop-blur transition hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
-              >
-                <Avatar user={user} color={profile?.avatar_color} size="sm" />
-                <span className="hidden text-sm font-semibold text-white sm:block">{displayName(user)}</span>
-                {profile && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-300 ring-1 ring-inset ring-amber-400/30" title={`Trust score ${profile.trust_score} out of 100`}>
-                    <span className="text-amber-300">★</span> {profile.trust_score}
-                  </span>
-                )}
-                {profile?.verified_badge && (
-                  <span className="hidden text-[11px] font-bold text-violet-300 sm:inline" title="Verified account">✓</span>
-                )}
-                <span aria-hidden className="text-[10px] text-indigo-200/80">▾</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setProfileMenuOpen((o) => !o)}
+              aria-haspopup="menu"
+              aria-expanded={profileMenuOpen}
+              aria-label="Account menu"
+              className="flex cursor-pointer items-center gap-2 rounded-full border border-[var(--adm-border)] bg-[var(--adm-surface)] py-1 pl-1 pr-2.5 shadow-sm transition hover:bg-violet-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--adm-accent)]"
+            >
+              <Avatar user={user} color={profile?.avatar_color} size="sm" />
+              <span className="hidden text-sm font-semibold text-[var(--adm-text)] sm:block">{displayName(user)}</span>
+              <span className="hidden rounded-full bg-[var(--adm-accent-soft)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--adm-accent-text)] ring-1 ring-inset ring-[var(--adm-accent-ring)] sm:block">
+                Staff
+              </span>
+              <span aria-hidden className="text-[10px] text-[var(--adm-text-dim)]">▾</span>
+            </button>
             {profileMenuOpen && (
               <div
                 role="menu"
                 aria-label="Account menu"
-                className={`absolute right-0 top-full z-50 mt-2 w-56 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border py-1.5 shadow-xl ${
-                  isAdminView
-                    ? 'border-[var(--adm-border)] bg-white text-[var(--adm-text-dim)]'
-                    : 'border-slate-200 bg-white text-slate-700'
-                }`}
+                className="absolute right-0 top-full z-50 mt-2 w-56 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-[var(--adm-border)] bg-white py-1.5 text-[var(--adm-text-dim)] shadow-xl"
               >
-                <div className={`border-b px-3.5 py-2.5 ${isAdminView ? 'border-[var(--adm-border)]' : 'border-slate-100'}`}>
-                  <p className={`truncate text-sm font-bold ${isAdminView ? 'text-[var(--adm-text)]' : 'text-slate-900'}`}>{displayName(user)}</p>
-                  <p className={`truncate text-xs ${isAdminView ? 'text-[var(--adm-text-dim)]' : 'text-slate-500'}`}>{user.email}</p>
+                <div className="border-b border-[var(--adm-border)] px-3.5 py-2.5">
+                  <p className="truncate text-sm font-bold text-[var(--adm-text)]">{displayName(user)}</p>
+                  <p className="truncate text-xs text-[var(--adm-text-dim)]">{user.email}</p>
                 </div>
-                {isAdminView && (
-                  <button type="button" role="menuitem" onClick={backToStudentApp} className={menuItemCls}>
-                    <span aria-hidden>←</span> Back to student app
-                  </button>
-                )}
+                <button type="button" role="menuitem" onClick={backToStudentApp} className={menuItemCls}>
+                  <span aria-hidden>←</span> Back to student app
+                </button>
                 <button type="button" role="menuitem" onClick={openProfileTab} className={menuItemCls}>
                   <IconUser className="h-4 w-4 shrink-0" /> Profile / Settings
                 </button>
                 <button type="button" role="menuitem" onClick={openChangePassword} className={menuItemCls}>
                   <IconShield className="h-4 w-4 shrink-0" /> Change Password
                 </button>
-                <div className={`my-1 border-t ${isAdminView ? 'border-[var(--adm-border)]' : 'border-slate-100'}`} />
+                <div className="my-1 border-t border-[var(--adm-border)]" />
                 <button type="button" role="menuitem" onClick={logoutFromMenu} className={menuLogoutCls}>
                   <IconLogout className="h-4 w-4 shrink-0" /> Log out
                 </button>
@@ -592,16 +710,47 @@ export default function App() {
           </div>
         </div>
       </header>
+      ) : (
+        /* Student phones: a slim dark bar (same navy as the sidebar) with
+           a hamburger that opens the sidebar as a drawer. Desktop
+           student view has no bar at all — sidebar + content only,
+           exactly like the reference. */
+        <div className="sticky top-0 z-40 flex items-center gap-3 bg-[#0a0a2e] px-4 py-3 md:hidden">
+          <button
+            type="button"
+            onClick={() => setStudentDrawerOpen(true)}
+            aria-label="Open menu"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white transition hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="h-5 w-5" aria-hidden>
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <button onClick={() => setTab('dashboard')} className="flex min-w-0 items-center gap-2.5 text-left" aria-label="Skill Swap Platform with AI Matching — go to dashboard">
+            <LogoMark className="h-9 w-9 ring-1 ring-white/20" />
+            <span className="leading-tight">
+              <span className="block truncate text-[15px] font-extrabold tracking-tight text-white">Skill Swap Platform</span>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-amber-300">with AI Matching</span>
+            </span>
+          </button>
+          {unreadTotal > 0 && (
+            <button onClick={() => setTab('chat')} aria-label={`${unreadTotal} unread messages — open chat`} className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-500 text-white shadow-md">
+              <IconChat className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+      )}
 
-      <div className="mx-auto flex max-w-7xl gap-6 px-4 pb-24 pt-6 md:pb-10">
-        {/* Persistent left sidebar (desktop) — dark navy, grouped
-            navigation (school-dashboard design for the student panel,
-            CRM Dashboard design for the admin console). */}
-        <nav className="hidden w-64 shrink-0 md:block" aria-label="Main">
-          <div className="sticky top-[76px] overflow-hidden rounded-2xl bg-[#0a1230] shadow-xl ring-1 ring-white/10">
-            <div className="space-y-5 px-3 py-4">
-              {isAdminView ? (
-                ADMIN_SIDEBAR_GROUPS.map((g) => (
+      <div className={isAdminView ? 'mx-auto flex max-w-7xl gap-6 px-4 pb-24 pt-6 md:pb-10' : 'flex'}>
+        {/* Left sidebar (desktop) — the admin console keeps its rounded
+            card; the student sidebar is a full-height flush navy column,
+            exactly like the reference screenshot (no rounding, no gap,
+            brand + search + grouped nav + user card at the bottom). */}
+        {isAdminView ? (
+          <nav className="hidden w-64 shrink-0 md:block" aria-label="Main">
+            <div className="sticky top-[76px] overflow-hidden rounded-2xl bg-[#0a1230] shadow-xl ring-1 ring-white/10">
+              <div className="space-y-5 px-3 py-4">
+                {ADMIN_SIDEBAR_GROUPS.map((g) => (
                   <div key={g.heading}>
                     <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">{g.heading}</p>
                     <ul className="space-y-1">
@@ -623,62 +772,8 @@ export default function App() {
                       ))}
                     </ul>
                   </div>
-                ))
-              ) : (
-                <>
-                  {STUDENT_SIDEBAR_GROUPS.map((g) => (
-                    <div key={g.heading}>
-                      <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">{g.heading}</p>
-                      <ul className="space-y-1">
-                        {g.items.map((t) => (
-                          <li key={t.id}>
-                            <button
-                              onClick={() => setTab(t.id)}
-                              aria-current={tab === t.id ? 'page' : undefined}
-                              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
-                                tab === t.id
-                                  ? 'bg-blue-600 text-white shadow-md'
-                                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                              }`}
-                            >
-                              <t.Icon className="h-5 w-5 shrink-0" />
-                              {t.label}
-                              {t.id === 'chat' && unreadTotal > 0 && (
-                                <span className="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white">{unreadTotal}</span>
-                              )}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                  <div>
-                    <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Account</p>
-                    <ul className="space-y-1">
-                      <li>
-                        <button
-                          onClick={openChangePassword}
-                          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
-                        >
-                          <IconShield className="h-5 w-5 shrink-0" />
-                          Change Password
-                        </button>
-                      </li>
-                      <li>
-                        <button
-                          onClick={handleLogout}
-                          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"
-                        >
-                          <IconLogout className="h-5 w-5 shrink-0" />
-                          Log out
-                        </button>
-                      </li>
-                    </ul>
-                  </div>
-                </>
-              )}
-            </div>
-            {isAdminView && (
+                ))}
+              </div>
               <div className="px-3 pb-4">
                 <button
                   onClick={() => setTab('dashboard')}
@@ -687,51 +782,58 @@ export default function App() {
                   ← Back to student app
                 </button>
               </div>
-            )}
-            <div className="border-t border-white/10 p-4">
-              <div className="flex items-center gap-3">
-                <Avatar user={user} color={profile?.avatar_color} />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-white">{displayName(user)}</p>
-                  <p className="truncate text-xs text-slate-400">{user.email}</p>
-                  {profile && (
-                    <p className="mt-0.5 text-xs font-semibold text-slate-400">
-                      <span className="text-amber-400">★</span> {profile.trust_score} trust{profile.verified_badge ? ' · ✓ Verified' : ''}
-                    </p>
-                  )}
+              <div className="border-t border-white/10 p-4">
+                <div className="flex items-center gap-3">
+                  <Avatar user={user} color={profile?.avatar_color} />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-white">{displayName(user)}</p>
+                    <p className="truncate text-xs text-slate-400">{user.email}</p>
+                    {profile && (
+                      <p className="mt-0.5 text-xs font-semibold text-slate-400">
+                        <span className="text-amber-400">★</span> {profile.trust_score} trust{profile.verified_badge ? ' · ✓ Verified' : ''}
+                      </p>
+                    )}
+                  </div>
                 </div>
+                {profile && (
+                  <div className="mt-3">
+                    <div className="flex justify-between text-[11px] font-semibold text-slate-500">
+                      <span>Trust score</span>
+                      <span className="text-slate-300">{profile.trust_score} / 100</span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-violet-500 to-purple-500 transition-all"
+                        style={{ width: `${Math.max(4, Math.min(100, profile.trust_score))}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+                <button
+                  onClick={handleLogout}
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
+                >
+                  <IconLogout className="h-4 w-4" /> Log out
+                </button>
               </div>
-              {profile && (
-                <div className="mt-3">
-                  <div className="flex justify-between text-[11px] font-semibold text-slate-500">
-                    <span>Trust score</span>
-                    <span className="text-slate-300">{profile.trust_score} / 100</span>
-                  </div>
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className={`h-full rounded-full transition-all ${isAdminView ? 'bg-gradient-to-r from-violet-500 to-purple-500' : 'bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-500'}`}
-                      style={{ width: `${Math.max(4, Math.min(100, profile.trust_score))}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-              <button
-                onClick={handleLogout}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
-              >
-                <IconLogout className="h-4 w-4" /> Log out
-              </button>
+              <p className="px-4 pb-4 text-[11px] leading-relaxed text-slate-500">
+                Admin Console — staff only. Every action here is an admin action.
+              </p>
             </div>
-            <p className="px-4 pb-4 text-[11px] leading-relaxed text-slate-500">
-              {isAdminView
-                ? 'Admin Console — staff only. Every action here is an admin action.'
-                : 'Skill Swap Platform with AI Matching — teach what you know, learn what you don’t.'}
-            </p>
-          </div>
-        </nav>
+          </nav>
+        ) : (
+          <nav className="hidden w-60 shrink-0 md:block" aria-label="Main">
+            <div className="sticky top-0 flex h-screen flex-col overflow-y-auto bg-[#0a0a2e]">
+              <StudentSidebarContent {...studentSidebarProps} />
+            </div>
+          </nav>
+        )}
 
-        {/* Main content */}
-        <main className={`min-w-0 flex-1 ${isAdminView ? 'admin-console' : ''}`}>
+        {/* Main content — admin keeps its console scope; the student
+            main area is the reference's light canvas with section cards
+            starting immediately (no page title — the bands carry the
+            titles, exactly like the screenshot). */}
+        <main className={`min-w-0 flex-1 ${isAdminView ? 'admin-console' : 'px-4 py-4 pb-24 md:px-5 md:py-5 md:pb-10'}`}>
           {/* Mobile admin: the desktop sidebar's "Back to student app"
               button is hidden below the md breakpoint, so without this
               there is no visible way back from the console on a phone. */}
@@ -823,6 +925,32 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {/* Student sidebar drawer (phones only) — the same sidebar content
+          as the desktop column; any navigation closes it. */}
+      {!isAdminView && studentDrawerOpen && (
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <button aria-label="Close menu" onClick={() => setStudentDrawerOpen(false)} className="absolute inset-0 bg-slate-950/60" />
+          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-[#0a0a2e] shadow-2xl">
+            <div className="flex justify-end px-3 pt-3">
+              <button
+                type="button"
+                onClick={() => setStudentDrawerOpen(false)}
+                aria-label="Close menu"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white transition hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+              >
+                ✕
+              </button>
+            </div>
+            <StudentSidebarContent
+              {...studentSidebarProps}
+              searchRef={undefined}
+              onSearchCommit={() => setStudentDrawerOpen(false)}
+              afterNavigate={() => setStudentDrawerOpen(false)}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Full profile modal */}
       {viewingProfile && (

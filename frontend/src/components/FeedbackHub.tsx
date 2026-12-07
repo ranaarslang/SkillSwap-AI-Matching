@@ -131,13 +131,7 @@ export default function FeedbackHub({ sessions, currentUserId, peerProfiles, loa
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <p className="eyebrow">Session Feedback</p>
-        <h1 className="page-title mt-1">Session Feedback Hub</h1>
-        <p className="text-sm text-slate-500">Rate a completed session — your feedback updates your partner&apos;s trust score.</p>
-      </div>
-
+    <div className="max-w-2xl space-y-4">
       {error && (
         <div role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">
           Couldn&apos;t load sessions: {error}
