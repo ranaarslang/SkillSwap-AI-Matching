@@ -182,6 +182,14 @@ class Command(BaseCommand):
                 user=user,
                 defaults={
                     "bio": spec["bio"],
+                    # Round 10c: all six demo users live in Pakistan
+                    # (Lahore / Karachi / Islamabad). The seed never set
+                    # `country`, so every demo profile had country='' and
+                    # the new Dashboard country filter matched none of
+                    # them — the user checks the app as these demo
+                    # accounts. update_or_create rewrites defaults on
+                    # re-seed, so the next deploy backfills live too.
+                    "country": "Pakistan",
                     "location": spec["location"],
                     "availability": spec["availability"],
                     "avatar_color": spec["avatar_color"],

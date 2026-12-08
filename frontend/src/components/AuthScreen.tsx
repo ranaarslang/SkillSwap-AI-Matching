@@ -4,7 +4,7 @@ import type { User } from '../api'
 import type { AdminTheme } from './AdminPanel'
 import { COUNTRIES } from '../countries'
 import SkillPicker from './SkillPicker'
-import { IconCheck, IconShield, LogoMark } from './ui'
+import { IconCheck, IconEye, IconEyeOff, IconShield, LogoMark } from './ui'
 
 const FEATURES = [
   { title: 'AI-powered matching', text: 'Our AI pairs your teaching skills with people who want to learn them — and vice versa.' },
@@ -36,6 +36,9 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
   const [emailOrUsername, setEmailOrUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // Round 10c: show/hide password on the login form (student + admin
+  // share this one form, so one toggle covers both).
+  const [showPassword, setShowPassword] = useState(false)
   const [fullName, setFullName] = useState('')
   const [country, setCountry] = useState('')
   const [city, setCity] = useState('')
@@ -310,7 +313,18 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
                 </div>
                 <div>
                   <label className={labelCls} htmlFor="password">Password</label>
-                  <input id="password" type="password" className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" placeholder="••••••••" />
+                  <div className="relative">
+                    <input id="password" type={showPassword ? 'text' : 'password'} className={`${inputCls} pr-11`} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" placeholder="••••••••" />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
+                      className={`absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-[0.65rem] ${isAdmin ? 'text-[var(--adm-text-dim)] hover:text-[var(--adm-text)]' : 'text-slate-400 hover:text-slate-600'}`}
+                    >
+                      {showPassword ? <IconEyeOff className="h-5 w-5" /> : <IconEye className="h-5 w-5" />}
+                    </button>
+                  </div>
                 </div>
                 <div className="flex justify-end">
                   <button

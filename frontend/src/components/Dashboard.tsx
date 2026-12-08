@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MatchProfile, Profile } from '../api'
 import { api, displayName, formatLocation } from '../api'
+import { COUNTRIES } from '../countries'
 import { Avatar, Chip, IconCalendar, IconPin, IconSearch, IconSpark, IconUsers, RatingStars, ScoreRing, SectionCard, TrustBadge, VerifiedBadge } from './ui'
 
 interface Props {
@@ -181,12 +182,16 @@ function DirectoryCard({
 
 export default function Dashboard(props: Props) {
   const { matches, community, searchQuery, onClearSearch } = props
-  // Location filter is free text (Round 10b), NOT a dropdown of the
-  // cities the loaded profiles happen to have: that dropdown only ever
-  // listed the handful of cities current users live in (4 live), which
-  // reads as a truncated location list. City is free text in the
-  // profile, so no complete per-country city list exists to offer;
-  // typing filters by city substring, so any city works.
+  // Location filter (Round 10c): COUNTRY first, city second. The user
+  // asked for the full world country list in the location field
+  // ("location me sari puri dunia ki country add karni thi") — Round
+  // 10b misread that as "the city list was truncated to 4" and shipped
+  // a free-text city input only, with no country picker at all. Now the
+  // filter has a <select> with the same full 196-entry ISO list the
+  // profile/signup pickers use (countries.ts, Pakistan included) —
+  // never a list derived from the loaded profiles. City stays free text
+  // (no complete per-country city database exists to offer).
+  const [countryFilter, setCountryFilter] = useState('')
   const [cityFilter, setCityFilter] = useState('')
   // Live directory search: the navbar search above only filters the
   // matches/community lists loaded at login, so a friend who signed up
@@ -226,10 +231,17 @@ export default function Dashboard(props: Props) {
     return () => window.clearTimeout(timer)
   }, [searchQuery])
   const cityQ = cityFilter.trim().toLowerCase()
+  const countryQ = countryFilter.trim().toLowerCase()
   const applyFilters = (list: MatchProfile[]) =>
-    list.filter((m) => (!q || matchesQuery(m, q)) && (!cityQ || (m.location || '').toLowerCase().includes(cityQ)))
-  const filteredMatches = useMemo(() => applyFilters(matches), [matches, q, cityFilter])
-  const filteredCommunity = useMemo(() => applyFilters(community), [community, q, cityFilter])
+    list.filter(
+      (m) =>
+        (!q || matchesQuery(m, q)) &&
+        (!countryQ || (m.country || '').toLowerCase() === countryQ) &&
+        (!cityQ || (m.location || '').toLowerCase().includes(cityQ)),
+    )
+  const filteredMatches = useMemo(() => applyFilters(matches), [matches, q, countryFilter, cityFilter])
+  const filteredCommunity = useMemo(() => applyFilters(community), [community, q, countryFilter, cityFilter])
+  const locationActive = Boolean(countryQ || cityQ)
   const totalResults = filteredMatches.length + filteredCommunity.length
 
   return (
@@ -260,9 +272,22 @@ export default function Dashboard(props: Props) {
         </div>
       )}
 
-      {/* Location filter — free-text city filter (see note at cityFilter). */}
+      {/* Location filter — full world country list + free-text city
+          (Round 10c; see note at countryFilter). */}
       <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="city-filter" className="text-sm font-semibold text-slate-600">Location</label>
+        <label htmlFor="country-filter" className="text-sm font-semibold text-slate-600">Location</label>
+        <select
+          id="country-filter"
+          value={countryFilter}
+          onChange={(e) => setCountryFilter(e.target.value)}
+          aria-label="Filter by country"
+          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/15"
+        >
+          <option value="">All countries</option>
+          {COUNTRIES.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
         <input
           id="city-filter"
           type="text"
@@ -270,11 +295,18 @@ export default function Dashboard(props: Props) {
           onChange={(e) => setCityFilter(e.target.value)}
           placeholder="Filter by city…"
           autoComplete="off"
+          aria-label="Filter by city"
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/15"
         />
-        {cityQ && (
-          <button onClick={() => setCityFilter('')} className="text-sm font-semibold text-indigo-600 hover:underline">
-            Clear city filter
+        {locationActive && (
+          <button
+            onClick={() => {
+              setCountryFilter('')
+              setCityFilter('')
+            }}
+            className="text-sm font-semibold text-indigo-600 hover:underline"
+          >
+            Clear location filters
           </button>
         )}
         {q && (
