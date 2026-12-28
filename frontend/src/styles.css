@@ -819,3 +819,34 @@ a:focus-visible {
     }
   }
 }
+
+/* Admin console heavy 3D visibility (Round 11c, 2026-12-28: user
+   reported 3D not showing on admin). Admin cards now tilt via
+   useMouse3D too; gloss + deep purple lift on hover; the admin
+   sidebar carries .sidebar-3d (cursor glow + nav pop) and its active
+   pill gets the glossy raised treatment. */
+@layer components {
+  .admin-console .card {
+    background-image:
+      radial-gradient(560px circle at var(--gx, 50%) var(--gy, 50%), rgb(124 58 237 / 0.15), transparent 46%),
+      linear-gradient(180deg, #ffffff 0%, #f5f3ff 130%);
+    transition: transform 0.16s ease-out, box-shadow 0.25s ease, border-color 0.25s ease;
+    transform-style: preserve-3d;
+  }
+  .admin-console .card:hover {
+    border-color: rgb(196 181 253 / 0.95);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      inset 0 -2px 0 rgb(124 58 237 / 0.12),
+      0 3px 6px rgb(30 27 75 / 0.08),
+      0 24px 42px -14px rgb(124 58 237 / 0.42),
+      0 46px 72px -26px rgb(30 27 75 / 0.42);
+  }
+  .sidebar-3d ul button[aria-current='page'] {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.4),
+      inset 0 -2px 4px rgb(46 16 101 / 0.45),
+      0 3px 0 rgb(46 16 101 / 0.85),
+      0 12px 24px -8px rgb(124 58 237 / 0.75);
+  }
+}

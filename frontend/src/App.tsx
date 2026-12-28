@@ -760,7 +760,7 @@ export default function App() {
             brand + search + grouped nav + user card at the bottom). */}
         {isAdminView ? (
           <nav className="hidden w-64 shrink-0 md:block" aria-label="Main">
-            <div className="sticky top-[76px] overflow-hidden rounded-2xl bg-[#0a1230] shadow-xl ring-1 ring-white/10">
+            <div className="sidebar-3d sticky top-[76px] overflow-hidden rounded-2xl bg-[#0a1230] shadow-xl ring-1 ring-white/10">
               <div className="space-y-5 px-3 py-4">
                 {ADMIN_SIDEBAR_GROUPS.map((g) => (
                   <div key={g.heading}>

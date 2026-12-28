@@ -19,6 +19,7 @@ export function useMouse3D() {
       ['.stat-card', 12],
       ['.card-interactive', 11],
       ['.auth-card-3d', 9],
+      ['.admin-console .card', 6],
       ['.ss-section', 4],
     ]
     let raf = 0
