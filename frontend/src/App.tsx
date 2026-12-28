@@ -11,7 +11,7 @@ import ProfileModal from './components/ProfileModal'
 import CallView from './components/CallView'
 import { CallManager } from './call'
 import type { CallState } from './call'
-import { Avatar, IconBell, IconBook, IconCalendar, IconChart, IconChat, IconCheckSquare, IconDownload, IconFlag, IconGrid, IconKey, IconList, IconLogout, IconMegaphone, IconSearch, IconSettings, IconShield, IconSpark, IconStar, IconTrendingUp, IconUser, IconUsers, LogoMark } from './components/ui'
+import { Avatar, IconBell, IconBook, IconCalendar, IconChart, IconChat, IconCheckSquare, IconDownload, IconFlag, IconGrid, IconKey, IconList, IconLogout, IconMegaphone, IconSearch, IconSettings, IconShield, IconSpark, IconStar, IconTrendingUp, IconUser, IconUsers, LogoMark, useMouse3D } from './components/ui'
 import {
   api,
   ApiError,
@@ -205,6 +205,7 @@ const ADMIN_SIDEBAR_GROUPS: { heading: string; items: { id: AdminTab; label: str
 ]
 
 export default function App() {
+  useMouse3D()
   const [user, setUser] = useState<User | null>(() => {
     try {
       const raw = localStorage.getItem(USER_KEY)

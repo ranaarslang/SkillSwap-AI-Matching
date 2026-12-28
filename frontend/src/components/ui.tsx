@@ -1,6 +1,78 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { User } from '../api'
 import { displayName, initials } from '../api'
+
+
+/** Heavy mouse-driven 3D (Round 11b, user order 2026-12-28: sidebar and
+ *  features must react to mouse movement). One delegated listener:
+ *  cards/tiles/stat-cards/sections/auth-card tilt in perspective toward
+ *  the cursor with a gloss highlight that follows it, the navy sidebar
+ *  glow tracks the pointer, and a soft page glow follows the mouse.
+ *  Fine-pointer + no-reduced-motion only; touch devices keep the CSS
+ *  hover/press states. Inline transform is cleared on mouse-leave. */
+export function useMouse3D() {
+  useEffect(() => {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const TILT: [string, number][] = [
+      ['.ss-tile', 14],
+      ['.stat-card', 12],
+      ['.card-interactive', 11],
+      ['.auth-card-3d', 9],
+      ['.ss-section', 4],
+    ]
+    let raf = 0
+    let current: HTMLElement | null = null
+    const reset = (el: HTMLElement | null) => {
+      if (!el) return
+      el.style.transform = ''
+      el.style.removeProperty('--gx')
+      el.style.removeProperty('--gy')
+    }
+    const onMove = (e: PointerEvent) => {
+      const root = document.documentElement
+      root.style.setProperty('--mx', `${e.clientX}px`)
+      root.style.setProperty('--my', `${e.clientY}px`)
+      const target = e.target as HTMLElement
+      const sidebar = target.closest?.('.sidebar-3d') as HTMLElement | null
+      if (sidebar) {
+        const r = sidebar.getBoundingClientRect()
+        sidebar.style.setProperty('--sx', `${((e.clientX - r.left) / r.width) * 100}%`)
+        sidebar.style.setProperty('--sy', `${((e.clientY - r.top) / r.height) * 100}%`)
+      }
+      let el: HTMLElement | null = null
+      let max = 0
+      for (const [sel, deg] of TILT) {
+        const hit = target.closest?.(sel) as HTMLElement | null
+        if (hit) { el = hit; max = deg; break }
+      }
+      if (current && current !== el) reset(current)
+      current = el
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      const px = (e.clientX - r.left) / r.width
+      const py = (e.clientY - r.top) / r.height
+      const ry = (px - 0.5) * 2 * max
+      const rx = (0.5 - py) * 2 * max
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        if (!el) return
+        el.style.transform = `perspective(850px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-6px) scale(1.025)`
+        el.style.setProperty('--gx', `${px * 100}%`)
+        el.style.setProperty('--gy', `${py * 100}%`)
+      })
+    }
+    const onLeave = () => { reset(current); current = null }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    document.documentElement.addEventListener('pointerleave', onLeave)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      document.documentElement.removeEventListener('pointerleave', onLeave)
+      cancelAnimationFrame(raf)
+      reset(current)
+    }
+  }, [])
+}
 
 // ---- Inline SVG icons (professional, no emoji in the nav) -----------------
 function Svg({ d, className = 'h-5 w-5' }: { d: string; className?: string }) {

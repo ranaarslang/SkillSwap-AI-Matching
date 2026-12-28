@@ -4,7 +4,7 @@ import type { User } from '../api'
 import type { AdminTheme } from './AdminPanel'
 import { COUNTRIES } from '../countries'
 import SkillPicker from './SkillPicker'
-import { IconCheck, IconEye, IconEyeOff, IconShield, LogoMark } from './ui'
+import { IconCheck, IconEye, IconEyeOff, IconShield, LogoMark, useMouse3D } from './ui'
 
 const FEATURES = [
   { title: 'AI-powered matching', text: 'Our AI pairs your teaching skills with people who want to learn them — and vice versa.' },
@@ -13,6 +13,7 @@ const FEATURES = [
 ]
 
 export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { onAuthed: (user: User, opts?: { adminLogin?: boolean }) => void; variant?: 'admin'; adminTheme?: AdminTheme }) {
+  useMouse3D()
   const isAdmin = variant === 'admin'
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [step, setStep] = useState<1 | 2>(1)
