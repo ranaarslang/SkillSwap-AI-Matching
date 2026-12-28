@@ -121,7 +121,7 @@ function StudentSidebarContent({
                     aria-current={item.active ? 'page' : undefined}
                     className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                       item.active
-                        ? 'bg-blue-600 text-white shadow-md'
+                        ? 'bg-blue-600 text-white shadow-md nav-3d-active'
                         : item.accent === 'green'
                           ? 'text-green-400 hover:bg-white/5 hover:text-green-300'
                           : item.accent === 'red'
@@ -726,7 +726,7 @@ export default function App() {
            a hamburger that opens the sidebar as a drawer. Desktop
            student view has no bar at all — sidebar + content only,
            exactly like the reference. */
-        <div className="sticky top-0 z-40 flex items-center gap-3 bg-[#0a0a2e] px-4 py-3 md:hidden">
+        <div className="sidebar-3d sticky top-0 z-40 flex items-center gap-3 bg-[#0a0a2e] px-4 py-3 md:hidden">
           <button
             type="button"
             onClick={() => setStudentDrawerOpen(true)}
@@ -834,7 +834,7 @@ export default function App() {
           </nav>
         ) : (
           <nav className="hidden w-60 shrink-0 md:block" aria-label="Main">
-            <div className="sticky top-0 flex h-screen flex-col overflow-y-auto bg-[#0a0a2e]">
+            <div className="sidebar-3d sticky top-0 flex h-screen flex-col overflow-y-auto bg-[#0a0a2e]">
               <StudentSidebarContent {...studentSidebarProps} />
             </div>
           </nav>
@@ -942,7 +942,7 @@ export default function App() {
       {!isAdminView && studentDrawerOpen && (
         <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button aria-label="Close menu" onClick={() => setStudentDrawerOpen(false)} className="absolute inset-0 bg-slate-950/60" />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-[#0a0a2e] shadow-2xl">
+          <div className="sidebar-3d absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-[#0a0a2e] shadow-2xl">
             <div className="flex justify-end px-3 pt-3">
               <button
                 type="button"

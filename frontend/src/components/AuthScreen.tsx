@@ -249,8 +249,8 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
           <div
             className={
               isAdmin
-                ? 'animate-rise rounded-panel border border-[var(--adm-border)] bg-[var(--adm-surface)] p-6 shadow-[0_24px_48px_-16px_rgba(30,27,75,0.25)] sm:p-8'
-                : 'animate-rise rounded-panel border border-slate-200/90 bg-white p-6 shadow-lift sm:p-8'
+                ? 'animate-rise auth-card-3d rounded-panel border border-[var(--adm-border)] bg-[var(--adm-surface)] p-6 shadow-[0_24px_48px_-16px_rgba(30,27,75,0.25)] sm:p-8'
+                : 'animate-rise auth-card-3d rounded-panel border border-slate-200/90 bg-white p-6 shadow-lift sm:p-8'
             }
           >
             {isAdmin ? (
