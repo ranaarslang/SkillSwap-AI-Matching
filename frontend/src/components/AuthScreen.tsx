@@ -205,12 +205,12 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
             Code & Chill liquid login reel the user picked. */}
         <div className="liquid-card" data-mode={panelMode}>
           <aside className={`liquid-panel ${isAdmin ? 'liquid-panel-admin' : ''} min-h-[240px] lg:min-h-[640px]`}>
-            <div className="orb" style={{ width: 118, height: 118, left: 26, bottom: 30 }} aria-hidden />
-            <div className="orb" style={{ width: 64, height: 64, left: 128, bottom: 18, animationDelay: '-2s' }} aria-hidden />
-            <div className="orb" style={{ width: 40, height: 40, left: 96, bottom: 118, animationDelay: '-4s' }} aria-hidden />
-            <div className="orb" style={{ width: 26, height: 26, right: 34, top: 42, animationDelay: '-1s' }} aria-hidden />
-            <div className="orb" style={{ width: 16, height: 16, right: 84, top: 96, animationDelay: '-3s' }} aria-hidden />
-            <div className={`liquid-panel-copy absolute inset-0 flex flex-col p-8 lg:p-12 ${panelMode === 'signup' ? 'liquid-copy-off' : ''}`}>
+            <div className="orb orb-1" aria-hidden />
+            <div className="orb orb-2" aria-hidden />
+            <div className="orb orb-3" aria-hidden />
+            <div className="orb orb-4" aria-hidden />
+            <div className="orb orb-5" aria-hidden />
+            <div className={`liquid-panel-copy absolute inset-0 flex flex-col p-8 lg:p-12 lg:pr-28 ${panelMode === 'signup' ? 'liquid-copy-off' : ''}`}>
               <div className="flex items-center gap-3">
                 <LogoMark className="h-11 w-11" />
                 <span className="text-lg font-extrabold leading-tight tracking-tight">
@@ -228,7 +228,7 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
                     : 'Teach what you know. Learn what you don’t. Pick up right where you left off.'}
                 </p>
               </div>
-              <ul className="mt-auto hidden space-y-2.5 pb-24 lg:block">
+              <ul className="mt-auto hidden space-y-2.5 pb-32 lg:block">
                 {FEATURES.map((f) => (
                   <li key={f.title} className="flex items-center gap-2.5 text-sm font-semibold text-white/95">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/35">
@@ -240,7 +240,7 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
               </ul>
             </div>
             {!isAdmin && (
-              <div className={`liquid-panel-copy absolute inset-0 flex flex-col p-8 lg:p-12 ${panelMode === 'signup' ? '' : 'liquid-copy-off'}`}>
+              <div className={`liquid-panel-copy absolute inset-0 flex flex-col p-8 lg:p-12 lg:pl-28 ${panelMode === 'signup' ? '' : 'liquid-copy-off'}`}>
                 <div className="flex items-center gap-3">
                   <LogoMark className="h-11 w-11" />
                   <span className="text-lg font-extrabold leading-tight tracking-tight">
@@ -254,7 +254,7 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
                     Start your first skill swap. Free for students — no card required.
                   </p>
                 </div>
-                <ul className="mt-auto hidden space-y-2.5 pb-24 lg:block">
+                <ul className="mt-auto hidden space-y-2.5 pb-32 lg:block">
                   {FEATURES.map((f) => (
                     <li key={f.title} className="flex items-center gap-2.5 text-sm font-semibold text-white/95">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/35">

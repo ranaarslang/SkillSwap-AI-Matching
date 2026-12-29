@@ -921,7 +921,7 @@ a:focus-visible {
       left: 0;
       width: 54%;
       z-index: 2;
-      border-radius: 0 58% 42% 0 / 0 62% 38% 0;
+      border-radius: 0 44% 36% 0 / 0 58% 42% 0;
       transition:
         transform 0.95s cubic-bezier(0.65, 0, 0.25, 1.12),
         border-radius 0.95s cubic-bezier(0.65, 0, 0.25, 1.12);
@@ -929,7 +929,7 @@ a:focus-visible {
     }
     .liquid-card[data-mode='signup'] .liquid-panel {
       transform: translateX(85.2%);
-      border-radius: 42% 0 0 58% / 38% 0 0 62%;
+      border-radius: 36% 0 0 44% / 42% 0 0 58%;
     }
     .liquid-form {
       width: 50%;
@@ -971,6 +971,18 @@ a:focus-visible {
     animation: orb-float 6s ease-in-out infinite;
     pointer-events: none;
   }
+
+  .orb-1 { width: 96px; height: 96px; left: 22px; bottom: 18px; }
+  .orb-2 { width: 54px; height: 54px; left: 108px; bottom: 12px; animation-delay: -2s; }
+  .orb-3 { width: 34px; height: 34px; left: 84px; bottom: 96px; animation-delay: -4s; }
+  .orb-4 { width: 24px; height: 24px; right: 36px; top: 44px; animation-delay: -1s; }
+  .orb-5 { width: 15px; height: 15px; right: 86px; top: 98px; animation-delay: -3s; }
+  /* Cluster mirrors to the outer corner when the panel is on the right */
+  .liquid-card[data-mode='signup'] .orb-1 { left: auto; right: 22px; }
+  .liquid-card[data-mode='signup'] .orb-2 { left: auto; right: 108px; }
+  .liquid-card[data-mode='signup'] .orb-3 { left: auto; right: 84px; }
+  .liquid-card[data-mode='signup'] .orb-4 { right: auto; left: 36px; }
+  .liquid-card[data-mode='signup'] .orb-5 { right: auto; left: 86px; }
   @keyframes orb-float {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-11px); }
