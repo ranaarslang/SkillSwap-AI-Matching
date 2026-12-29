@@ -204,7 +204,7 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
             ride in its corner, form fields stagger in — after the
             Code & Chill liquid login reel the user picked. */}
         <div className="liquid-card" data-mode={panelMode}>
-          <aside className={`liquid-panel ${isAdmin ? 'liquid-panel-admin' : ''} min-h-[240px] lg:min-h-[640px]`}>
+          <aside className={`liquid-panel ${isAdmin ? 'liquid-panel-admin' : ''} min-h-[240px] lg:min-h-0`}>
             <div className="orb orb-1" aria-hidden />
             <div className="orb orb-2" aria-hidden />
             <div className="orb orb-3" aria-hidden />
@@ -269,7 +269,7 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
           </aside>
 
           <div className="liquid-form">
-            <div className="mx-auto w-full max-w-md px-6 py-8 sm:px-8 lg:py-12">
+            <div className="mx-auto flex min-h-0 w-full max-w-md flex-col justify-center px-6 py-8 sm:px-8 lg:min-h-[640px] lg:py-12">
             {isAdmin ? (
               <div>
                 <div className="flex items-center gap-3">
