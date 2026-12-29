@@ -218,7 +218,18 @@ export default function App() {
   })
   const [authed, setAuthed] = useState<boolean>(() => !!getAccessToken())
   const [adminLogin, setAdminLogin] = useState<boolean>(() => window.location.hash === '#/admin-login')
-  const [tab, setTab] = useState<Tab>('dashboard')
+  // Round 14: admin and user panels are fully separate. A staff
+  // account always lands in the Admin Console — never in the student
+  // panel with its Chat Hub / Chat with Admin items.
+  const [tab, setTab] = useState<Tab>(() => {
+    try {
+      const raw = localStorage.getItem(USER_KEY)
+      const u = raw ? (JSON.parse(raw) as User) : null
+      return u?.is_staff ? 'admin' : 'dashboard'
+    } catch {
+      return 'dashboard'
+    }
+  })
   // Which sidebar entry owns the highlight when two entries share one tab
   // (Chat & Scheduler Hub and My Sessions both open the chat tab).
   const [navFocus, setNavFocus] = useState<string | null>(null)
@@ -436,9 +447,9 @@ export default function App() {
   function handleAuthed(u: User, opts?: { adminLogin?: boolean }) {
     setUser(u)
     setAuthed(true)
-    // Staff signing in through the dedicated admin login page land
-    // straight on the Admin Panel; everyone else lands on the dashboard.
-    setTab(opts?.adminLogin && u.is_staff ? 'admin' : 'dashboard')
+    // Separate panels: staff always land on the Admin Panel, students
+    // on their dashboard — whichever login page they used.
+    setTab(u.is_staff ? 'admin' : 'dashboard')
   }
 
   async function handleLogout() {
@@ -531,7 +542,7 @@ export default function App() {
   const unreadTotal = conversations.reduce((n, c) => n + c.unread_count, 0)
 
   // Staff users get the Admin entry; everyone else never sees it.
-  const visibleTabs: TabDef[] = user?.is_staff ? [...TABS, ADMIN_TAB] : TABS
+  const visibleTabs: TabDef[] = user?.is_staff ? [ADMIN_TAB] : TABS
 
   // Student sidebar groups — the reference's grouped nav, with SkillSwap's
   // own destinations. Every item navigates somewhere real: the four tabs,
@@ -552,7 +563,7 @@ export default function App() {
       items: [
         { id: 'chat', label: 'Chat & Scheduler Hub', Icon: IconChat, onClick: () => goTab('chat'), active: tab === 'chat' && navFocus !== 'sessions', badge: unreadTotal },
         { id: 'find', label: 'Find People', Icon: IconSearch, onClick: focusSidebarSearch, accent: 'green' },
-        { id: 'support', label: 'Chat with Admin', Icon: IconShield, onClick: () => goTab('support'), active: tab === 'support' },
+        ...(user?.is_staff ? [] : [{ id: 'support', label: 'Chat with Admin', Icon: IconShield, onClick: () => goTab('support'), active: tab === 'support' } as StudentNavItem]),
       ],
     },
     {
@@ -575,9 +586,6 @@ export default function App() {
         // who used "Back to student app" had no way back — a dead end
         // (the student view has no top header to carry a switcher).
         // Non-staff students never see this row.
-        ...(user?.is_staff
-          ? [{ id: 'admin', label: 'Admin Console', Icon: IconShield, onClick: () => goTab('admin'), active: tab === 'admin' } as StudentNavItem]
-          : []),
         { id: 'change-password', label: 'Change Password', Icon: IconKey, onClick: openChangePassword },
         { id: 'logout', label: 'Log out', Icon: IconLogout, onClick: () => void handleLogout(), accent: 'red' },
       ],
@@ -601,6 +609,9 @@ export default function App() {
   // emerald / copper) was rejected by the user and is gone; there is
   // one admin look now.
   const isAdminView = tab === 'admin' && !!user?.is_staff
+  useEffect(() => {
+    if (user?.is_staff && tab !== 'admin') setTab('admin')
+  }, [user?.is_staff, tab])
   // Admin section navigation lives here (not inside AdminPanel) so the
   // desktop sidebar can list the sections like the CRM reference —
   // Dashboard, Users, Sessions, Reviews, Approvals, Reports, Skills,
@@ -799,14 +810,6 @@ export default function App() {
                   </div>
                 ))}
               </div>
-              <div className="px-3 pb-4">
-                <button
-                  onClick={() => setTab('dashboard')}
-                  className="flex w-full items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm font-semibold text-slate-200 shadow-sm transition-colors hover:bg-white/10 hover:text-white"
-                >
-                  ← Back to student app
-                </button>
-              </div>
               <div className="border-t border-white/10 p-4">
                 <div className="flex items-center gap-3">
                   <Avatar user={user} color={profile?.avatar_color} />
@@ -859,18 +862,6 @@ export default function App() {
             starting immediately (no page title — the bands carry the
             titles, exactly like the screenshot). */}
         <main key={`${tab}-${adminTab}`} className={`page-enter min-w-0 flex-1 ${isAdminView ? 'admin-console' : 'px-4 py-4 pb-24 md:px-5 md:py-5 md:pb-10'}`}>
-          {/* Mobile admin: the desktop sidebar's "Back to student app"
-              button is hidden below the md breakpoint, so without this
-              there is no visible way back from the console on a phone. */}
-          {isAdminView && (
-            <button
-              onClick={() => setTab('dashboard')}
-              className="mb-4 inline-flex items-center gap-1.5 rounded-lg border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-3 py-2 text-sm font-semibold text-[var(--adm-text)] md:hidden"
-              aria-label="Back to student app"
-            >
-              ← Back to student app
-            </button>
-          )}
           {toast && (
             <div role="status" className="toast-pop mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">
               {toast}
