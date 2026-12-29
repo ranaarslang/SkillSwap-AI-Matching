@@ -728,12 +728,6 @@ export default function App() {
                   <p className="truncate text-sm font-bold text-[var(--adm-text)]">{displayName(user)}</p>
                   <p className="truncate text-xs text-[var(--adm-text-dim)]">{user.email}</p>
                 </div>
-                <button type="button" role="menuitem" onClick={backToStudentApp} className={menuItemCls}>
-                  <span aria-hidden>←</span> Back to student app
-                </button>
-                <button type="button" role="menuitem" onClick={openProfileTab} className={menuItemCls}>
-                  <IconUser className="h-4 w-4 shrink-0" /> Profile / Settings
-                </button>
                 <button type="button" role="menuitem" onClick={openChangePassword} className={menuItemCls}>
                   <IconShield className="h-4 w-4 shrink-0" /> Change Password
                 </button>
