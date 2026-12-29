@@ -7,6 +7,7 @@ import AdminDashboard from './AdminDashboard'
 import AdminReports from './AdminReports'
 import AdminSkills from './AdminSkills'
 import AdminAnalytics from './AdminAnalytics'
+import { AdminSupportInbox } from './SupportChat'
 import AdminAnnouncements from './AdminAnnouncements'
 import AdminAuditLog from './AdminAuditLog'
 import AdminExport from './AdminExport'
@@ -18,7 +19,7 @@ import AdminExport from './AdminExport'
  * AdminTheme survives only as a type so AuthScreen's prop stays
  * valid. */
 export type AdminTheme = 'crm'
-export type AdminTab = 'dashboard' | 'users' | 'sessions' | 'reviews' | 'approvals' | 'password-resets' | 'reports' | 'skills' | 'analytics' | 'announcements' | 'audit' | 'export'
+export type AdminTab = 'dashboard' | 'support' | 'users' | 'sessions' | 'reviews' | 'approvals' | 'password-resets' | 'reports' | 'skills' | 'analytics' | 'announcements' | 'audit' | 'export'
 
 interface Props {
   currentUserId: number
@@ -294,6 +295,7 @@ export default function AdminPanel({ currentUserId, tab: controlledTab, onTabCha
     reviews: { title: 'Reviews', sub: 'Session feedback — deleting a review recalculates the trust score.' },
     approvals: { title: 'Message Approvals', sub: 'Held chat messages (a phone number or a link) — approve to deliver, reject to block.' },
     'password-resets': { title: 'Password Resets', sub: 'Students who forgot their password — generate a temporary password and share it with them once.' },
+    support: { title: 'Support Inbox', sub: 'Direct messages from students — open a thread and reply.' },
     reports: { title: 'Reports', sub: 'User reports — review and resolve.' },
     skills: { title: 'Skills', sub: 'The skill catalog — what students pick at signup and profile edit.' },
     analytics: { title: 'Analytics', sub: 'Growth and session trends, computed live from the platform data.' },
@@ -347,6 +349,7 @@ export default function AdminPanel({ currentUserId, tab: controlledTab, onTabCha
             { id: 'reviews', label: `Reviews (${reviews.length})` },
             { id: 'approvals', label: `Approvals (${approvals.length})` },
             { id: 'password-resets', label: `Password Resets (${passwordResets.filter((r) => r.status === 'pending').length})` },
+            { id: 'support', label: 'Support Inbox' },
             { id: 'reports', label: 'Reports' },
             { id: 'skills', label: 'Skills' },
             { id: 'analytics', label: 'Analytics' },
@@ -750,6 +753,7 @@ export default function AdminPanel({ currentUserId, tab: controlledTab, onTabCha
           )}
         </section>
       )}
+      {tab === 'support' && <AdminSupportInbox />}
       {tab === 'reports' && <AdminReports />}
       {tab === 'skills' && <AdminSkills />}
       {tab === 'analytics' && <AdminAnalytics />}

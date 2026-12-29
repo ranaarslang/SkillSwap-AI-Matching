@@ -668,6 +668,22 @@ def _broadcast_message(message, only_sender=False):
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
+def support_admin(request):
+    """Round 13: the admin account students can message directly
+    ("Chat with Admin" in the user panel). First active staff account;
+    the thread itself rides the normal messages endpoints."""
+    admin = (
+        User.objects.filter(is_staff=True, is_active=True)
+        .order_by("id")
+        .first()
+    )
+    if admin is None:
+        return Response({"admin": None})
+    return Response({"admin": UserMiniSerializer(admin).data})
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def conversations(request):
     me = request.user
     msgs = ChatMessage.objects.filter(
@@ -793,7 +809,7 @@ def messages(request):
     # hold — the admin IS the moderator, so an admin message to a student
     # must reach them immediately.
     reasons = flag_reasons(body)
-    if reasons and not me.is_staff:
+    if reasons and not me.is_staff and not recipient.is_staff:
         message.moderation_status = ChatMessage.ModerationStatus.PENDING
         message.flag_reason = ",".join(reasons)
         message.save(update_fields=["moderation_status", "flag_reason"])
@@ -861,7 +877,7 @@ def upload_message(request):
     # for admin approval, exactly like a flagged text message. Round 5:
     # staff messages skip the hold (see send_message above).
     reasons = flag_reasons(body)
-    if reasons and not me.is_staff:
+    if reasons and not me.is_staff and not recipient.is_staff:
         message.moderation_status = ChatMessage.ModerationStatus.PENDING
         message.flag_reason = ",".join(reasons)
         message.save(update_fields=["moderation_status", "flag_reason"])

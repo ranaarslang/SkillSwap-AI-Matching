@@ -3,6 +3,7 @@ import AuthScreen from './components/AuthScreen'
 import ProfilePanel from './components/ProfilePanel'
 import Dashboard from './components/Dashboard'
 import ChatHub from './components/ChatHub'
+import SupportChat from './components/SupportChat'
 import FeedbackHub from './components/FeedbackHub'
 import AdminPanel from './components/AdminPanel'
 import type { AdminTab } from './components/AdminPanel'
@@ -24,7 +25,7 @@ import {
 } from './api'
 import type { ChatMessage, Conversation, MatchProfile, Profile, SessionItem, User, WsStatus } from './api'
 
-type Tab = 'profile' | 'dashboard' | 'chat' | 'feedback' | 'admin'
+type Tab = 'profile' | 'dashboard' | 'chat' | 'feedback' | 'support' | 'admin'
 
 type TabDef = { id: Tab; label: string; short: string; Icon: (p: { className?: string }) => JSX.Element }
 
@@ -184,6 +185,7 @@ const ADMIN_SIDEBAR_GROUPS: { heading: string; items: { id: AdminTab; label: str
       { id: 'reviews', label: 'Reviews', Icon: IconStar },
       { id: 'approvals', label: 'Approvals', Icon: IconFlag },
       { id: 'password-resets', label: 'Password Resets', Icon: IconKey },
+      { id: 'support', label: 'Support Inbox', Icon: IconShield },
     ],
   },
   {
@@ -550,6 +552,7 @@ export default function App() {
       items: [
         { id: 'chat', label: 'Chat & Scheduler Hub', Icon: IconChat, onClick: () => goTab('chat'), active: tab === 'chat' && navFocus !== 'sessions', badge: unreadTotal },
         { id: 'find', label: 'Find People', Icon: IconSearch, onClick: focusSidebarSearch, accent: 'green' },
+        { id: 'support', label: 'Chat with Admin', Icon: IconShield, onClick: () => goTab('support'), active: tab === 'support' },
       ],
     },
     {
@@ -935,6 +938,7 @@ export default function App() {
               onReviewed={refreshMatches}
             />
           )}
+          {tab === 'support' && <SupportChat />}
           {tab === 'admin' && user.is_staff && (
             <AdminPanel
               currentUserId={user.id}

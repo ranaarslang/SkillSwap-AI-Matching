@@ -384,6 +384,7 @@ export const api = {
     request<SessionItem>('/sessions/', { method: 'POST', body: JSON.stringify(body) }),
   updateSession: (id: number, body: { session_status: string }) =>
     request<SessionItem>(`/sessions/${id}/`, { method: 'PUT', body: JSON.stringify(body) }),
+  getSupportAdmin: () => request<{ admin: User | null }>('/support/admin/'),
   getConversations: () => request<Conversation[]>('/conversations/'),
   getMessages: (peerId: number) => request<ChatMessage[]>(`/messages/?peer=${peerId}`),
   sendMessage: (body: { recipient_id: number; body: string; code_language?: string }) =>

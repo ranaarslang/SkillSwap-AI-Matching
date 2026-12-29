@@ -28,6 +28,7 @@ urlpatterns = [
     path("sessions/", views.sessions, name="sessions"),
     path("sessions/<int:session_id>/", views.session_detail, name="session_detail"),
     # Messaging
+    path("support/admin/", views.support_admin, name="support_admin"),
     path("conversations/", views.conversations, name="conversations"),
     path("messages/", views.messages, name="messages"),
     path("messages/upload/", views.upload_message, name="upload_message"),
