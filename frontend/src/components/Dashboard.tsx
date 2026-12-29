@@ -255,7 +255,7 @@ export default function Dashboard(props: Props) {
           ].map((s) => (
             <div key={s.label} className="ss-tile">
               <s.Icon className={`mx-auto h-8 w-8 ${s.iconCls}`} />
-              <div className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{s.value}</div>
+              <div className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900" data-count={s.value}>{s.value}</div>
               <div className="mt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">{s.label}</div>
             </div>
           ))}

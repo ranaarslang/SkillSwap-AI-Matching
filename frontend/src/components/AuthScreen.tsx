@@ -190,70 +190,86 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
     ? 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-inset ring-red-200'
     : 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-inset ring-red-200'
 
+  const panelMode = isAdmin ? 'admin' : view === 'auth' ? mode : 'login'
   return (
     <div
-      className={isAdmin ? 'min-h-screen bg-[var(--adm-bg)] lg:grid lg:grid-cols-2' : 'min-h-screen bg-slate-100 lg:grid lg:grid-cols-2'}
+      className="liquid-stage flex min-h-screen items-center justify-center px-4 py-8 sm:px-6"
       data-admin-theme={isAdmin ? adminTheme : undefined}
     >
-      {/* Brand panel — desktop only */}
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-indigo-950 via-indigo-900 to-violet-950 px-12 py-12 text-white lg:flex lg:flex-col lg:justify-between">
-        {/* Glow orbs */}
-        <div className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-indigo-500/30 blur-3xl" aria-hidden />
-        <div className="pointer-events-none absolute bottom-10 -left-20 h-72 w-72 rounded-full bg-violet-500/25 blur-3xl" aria-hidden />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,255,255,0.08),transparent_45%)]" aria-hidden />
-        <div className="relative">
-          <div className="flex items-center gap-3">
-            <LogoMark className="h-11 w-11" />
-            <span className="text-lg font-extrabold tracking-tight leading-tight">
-              Skill Swap <span className="text-indigo-300">Platform</span>
-              <span className="block text-sm font-semibold text-indigo-300">with AI Matching</span>
-            </span>
-          </div>
-          <h1 className="mt-14 text-[2.6rem] font-extrabold leading-[1.08] tracking-tight">
-            Teach what you know.<br />
-            <span className="bg-gradient-to-r from-indigo-300 to-sky-300 bg-clip-text text-transparent">Learn what you don&apos;t.</span>
-          </h1>
-          <p className="mt-4 max-w-md text-base leading-relaxed text-indigo-200">
-            A student skill-exchange platform where your teaching skills find
-            the people who want to learn them — matched by AI, booked in
-            minutes, and reviewed by the community.
-          </p>
-          <ul className="mt-10 space-y-3">
-            {FEATURES.map((f) => (
-              <li key={f.title} className="flex gap-3 rounded-xl bg-white/5 px-3 py-3 ring-1 ring-white/10 backdrop-blur-sm">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 shadow">
-                  <IconCheck className="h-4 w-4" />
+      <div className="liquid-blob h-96 w-96 bg-indigo-500" style={{ top: '-8rem', left: '-6rem' }} aria-hidden />
+      <div className="liquid-blob h-80 w-80 bg-sky-400" style={{ bottom: '-7rem', right: '-4rem', animationDelay: '-6s' }} aria-hidden />
+      <div className="relative w-full max-w-5xl">
+        {/* Liquid login card (Round 12): blue panel with an S-curve edge
+            sweeps to the other side on Sign up / Sign in, glossy orbs
+            ride in its corner, form fields stagger in — after the
+            Code & Chill liquid login reel the user picked. */}
+        <div className="liquid-card" data-mode={panelMode}>
+          <aside className={`liquid-panel ${isAdmin ? 'liquid-panel-admin' : ''} min-h-[240px] lg:min-h-[640px]`}>
+            <div className="orb" style={{ width: 118, height: 118, left: 26, bottom: 30 }} aria-hidden />
+            <div className="orb" style={{ width: 64, height: 64, left: 128, bottom: 18, animationDelay: '-2s' }} aria-hidden />
+            <div className="orb" style={{ width: 40, height: 40, left: 96, bottom: 118, animationDelay: '-4s' }} aria-hidden />
+            <div className="orb" style={{ width: 26, height: 26, right: 34, top: 42, animationDelay: '-1s' }} aria-hidden />
+            <div className="orb" style={{ width: 16, height: 16, right: 84, top: 96, animationDelay: '-3s' }} aria-hidden />
+            <div className={`liquid-panel-copy absolute inset-0 flex flex-col p-8 lg:p-12 ${panelMode === 'signup' ? 'liquid-copy-off' : ''}`}>
+              <div className="flex items-center gap-3">
+                <LogoMark className="h-11 w-11" />
+                <span className="text-lg font-extrabold leading-tight tracking-tight">
+                  Skill Swap <span className="text-indigo-200">Platform</span>
+                  <span className="block text-sm font-semibold text-indigo-200">with AI Matching</span>
                 </span>
-                <span>
-                  <span className="block text-sm font-semibold">{f.title}</span>
-                  <span className="block text-sm text-indigo-200">{f.text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="relative text-xs text-indigo-300">Skill Swap Platform with AI Matching — a student skill-exchange platform.</p>
-      </aside>
-
-      {/* Form column */}
-      <main className="flex items-center justify-center px-4 py-10 sm:px-8">
-        <div className="w-full max-w-md">
-          {/* Mobile brand header */}
-          <div className="mb-6 text-center lg:hidden">
-            <div className="mx-auto mb-3">
-              <LogoMark className="mx-auto h-11 w-11" />
+              </div>
+              <div className="mt-10 lg:mt-16">
+                <h1 className="text-4xl font-extrabold uppercase leading-[1.05] tracking-tight lg:text-5xl">
+                  {isAdmin ? 'Admin Console' : 'Welcome Back'}
+                </h1>
+                <p className="mt-3 max-w-sm text-base leading-relaxed text-indigo-100">
+                  {isAdmin
+                    ? 'Staff only — sign in to manage the platform, its users and its sessions.'
+                    : 'Teach what you know. Learn what you don’t. Pick up right where you left off.'}
+                </p>
+              </div>
+              <ul className="mt-auto hidden space-y-2.5 pb-24 lg:block">
+                {FEATURES.map((f) => (
+                  <li key={f.title} className="flex items-center gap-2.5 text-sm font-semibold text-white/95">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/35">
+                      <IconCheck className="h-3.5 w-3.5" />
+                    </span>
+                    {f.title}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className="text-xl font-extrabold tracking-tight text-slate-900">Skill Swap Platform with AI Matching</div>
-            <p className="mt-1 text-sm text-slate-500">Teach what you know. Learn what you don&apos;t.</p>
-          </div>
+            {!isAdmin && (
+              <div className={`liquid-panel-copy absolute inset-0 flex flex-col p-8 lg:p-12 ${panelMode === 'signup' ? '' : 'liquid-copy-off'}`}>
+                <div className="flex items-center gap-3">
+                  <LogoMark className="h-11 w-11" />
+                  <span className="text-lg font-extrabold leading-tight tracking-tight">
+                    Skill Swap <span className="text-indigo-200">Platform</span>
+                    <span className="block text-sm font-semibold text-indigo-200">with AI Matching</span>
+                  </span>
+                </div>
+                <div className="mt-10 lg:mt-16">
+                  <h1 className="text-4xl font-extrabold uppercase leading-[1.05] tracking-tight lg:text-5xl">Hello, Friend</h1>
+                  <p className="mt-3 max-w-sm text-base leading-relaxed text-indigo-100">
+                    Start your first skill swap. Free for students — no card required.
+                  </p>
+                </div>
+                <ul className="mt-auto hidden space-y-2.5 pb-24 lg:block">
+                  {FEATURES.map((f) => (
+                    <li key={f.title} className="flex items-center gap-2.5 text-sm font-semibold text-white/95">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/35">
+                        <IconCheck className="h-3.5 w-3.5" />
+                      </span>
+                      {f.title}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </aside>
 
-          <div
-            className={
-              isAdmin
-                ? 'animate-rise auth-card-3d rounded-panel border border-[var(--adm-border)] bg-[var(--adm-surface)] p-6 shadow-[0_24px_48px_-16px_rgba(30,27,75,0.25)] sm:p-8'
-                : 'animate-rise auth-card-3d rounded-panel border border-slate-200/90 bg-white p-6 shadow-lift sm:p-8'
-            }
-          >
+          <div className="liquid-form">
+            <div className="mx-auto w-full max-w-md px-6 py-8 sm:px-8 lg:py-12">
             {isAdmin ? (
               <div>
                 <div className="flex items-center gap-3">
@@ -268,25 +284,15 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
                 </div>
               </div>
             ) : view === 'auth' ? (
-              <div className="flex rounded-lg bg-slate-100 p-1" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'login'}
-                  onClick={() => switchMode('login')}
-                  className={`flex-1 rounded-md py-2 text-sm font-semibold transition-colors ${mode === 'login' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                >
-                  Log in
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'signup'}
-                  onClick={() => switchMode('signup')}
-                  className={`flex-1 rounded-md py-2 text-sm font-semibold transition-colors ${mode === 'signup' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                >
-                  Sign up
-                </button>
+              <div key={`head-${mode}`} className="form-stagger">
+                <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
+                  {mode === 'login' ? 'Sign in' : 'Create account'}
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {mode === 'login'
+                    ? 'Welcome back to Skill Swap Platform with AI Matching.'
+                    : 'Tell us what you can teach and what you want to learn.'}
+                </p>
               </div>
             ) : null}
 
@@ -307,7 +313,7 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
             {view === 'auth' && (
               <>
             {mode === 'login' ? (
-              <form onSubmit={submit} className="mt-6 space-y-4">
+              <form onSubmit={submit} className="form-stagger mt-6 space-y-4">
                 <div>
                   <label className={labelCls} htmlFor="email_or_username">Email or username</label>
                   <input id="email_or_username" className={inputCls} value={emailOrUsername} onChange={(e) => setEmailOrUsername(e.target.value)} required autoComplete="username" placeholder="you@university.edu" />
@@ -344,7 +350,7 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
                 </button>
               </form>
             ) : step === 1 ? (
-              <form onSubmit={continueToSkills} className="mt-6 space-y-4">
+              <form onSubmit={continueToSkills} className="form-stagger mt-6 space-y-4">
                 <div>
                   <label className={labelCls} htmlFor="full_name">Full name</label>
                   <input id="full_name" className={inputCls} value={fullName} onChange={(e) => setFullName(e.target.value)} required autoComplete="name" placeholder="e.g. Maya Chen" />
@@ -379,7 +385,7 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
                 <p className="text-center text-xs text-slate-400">Step 2 asks what you can teach and what you want to learn — both are required so other students can find you.</p>
               </form>
             ) : (
-              <form onSubmit={submit} className="mt-6 space-y-6">
+              <form onSubmit={submit} className="form-stagger mt-6 space-y-6">
                 <SkillPicker
                   id="su-teach"
                   label="What can you teach?"
@@ -418,6 +424,20 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
               </form>
             )}
               </>
+            )}
+
+            {!isAdmin && view === 'auth' && (
+              <p className="mt-6 text-center text-sm text-slate-500">
+                {mode === 'login' ? (
+                  <>Don&apos;t have an account?{' '}
+                    <button type="button" onClick={() => switchMode('signup')} className="font-bold text-indigo-600 hover:text-indigo-700">Sign up</button>
+                  </>
+                ) : (
+                  <>Already have an account?{' '}
+                    <button type="button" onClick={() => switchMode('login')} className="font-bold text-indigo-600 hover:text-indigo-700">Sign in</button>
+                  </>
+                )}
+              </p>
             )}
 
             {/* Round 8: forgot password — same card, both login screens. */}
@@ -517,38 +537,39 @@ export default function AuthScreen({ onAuthed, variant, adminTheme = 'crm' }: { 
                 <span className="font-semibold">Try the demo:</span> maya / demo1234 (also leo / demo1234)
               </div>
             )}
+            </div>
           </div>
-          {isAdmin ? (
-            <p className="mt-4 text-center text-sm">
-              <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault()
-                  window.location.hash = ''
-                }}
-                className="font-semibold text-[var(--adm-accent)] hover:text-[var(--adm-accent-text)]"
-              >
-                ← Back to student login
-              </a>
-            </p>
-          ) : (
-            <p className="mt-4 text-center text-sm text-slate-500">
-              Staff member?{' '}
-              <a
-                href="#/admin-login"
-                onClick={(e) => {
-                  e.preventDefault()
-                  window.location.hash = '#/admin-login'
-                }}
-                className="font-semibold text-indigo-600 hover:text-indigo-700"
-              >
-                Admin Login →
-              </a>
-            </p>
-          )}
-          <p className="mt-4 text-center text-xs text-slate-400">Skill Swap Platform with AI Matching — a student skill-exchange platform.</p>
         </div>
-      </main>
+        {isAdmin ? (
+          <p className="mt-5 text-center text-sm">
+            <a
+              href="#"
+              onClick={(e) => {
+                e.preventDefault()
+                window.location.hash = ''
+              }}
+              className="font-semibold text-indigo-200 hover:text-white"
+            >
+              ← Back to student login
+            </a>
+          </p>
+        ) : (
+          <p className="mt-5 text-center text-sm text-indigo-200">
+            Staff member?{' '}
+            <a
+              href="#/admin-login"
+              onClick={(e) => {
+                e.preventDefault()
+                window.location.hash = '#/admin-login'
+              }}
+              className="font-bold text-white hover:text-indigo-100"
+            >
+              Admin Login →
+            </a>
+          </p>
+        )}
+        <p className="mt-3 text-center text-xs text-indigo-300/80">Skill Swap Platform with AI Matching — a student skill-exchange platform.</p>
+      </div>
     </div>
   )
 }

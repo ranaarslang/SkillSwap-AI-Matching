@@ -850,3 +850,217 @@ a:focus-visible {
       0 12px 24px -8px rgb(124 58 237 / 0.75);
   }
 }
+
+/* =====================================================================
+   Liquid login + dashboard motion (Round 12, user order 2026-12-29:
+   recreate the Code & Chill "Liquid login form animation" reel +
+   their dashboard animation style on SkillSwap).
+   Login: one wide card, royal-blue panel with a liquid S-curve edge
+   that sweeps to the other side on Sign up/Sign in, glossy orbs in
+   the panel corner, form fields stagger in. Dashboard: page-enter
+   stagger, KPI count-up (useCountUp), bars grow from baseline.
+   ===================================================================== */
+@layer components {
+  .liquid-stage {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(60rem 34rem at 12% -10%, rgb(99 102 241 / 0.35), transparent 60%),
+      radial-gradient(52rem 30rem at 105% 110%, rgb(14 165 233 / 0.28), transparent 60%),
+      linear-gradient(135deg, #0a0a2e 0%, #1e1b4b 52%, #312e81 100%);
+  }
+  .liquid-blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(48px);
+    opacity: 0.55;
+    pointer-events: none;
+    animation: blob-drift 14s ease-in-out infinite alternate;
+  }
+  @keyframes blob-drift {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(56px, 34px) scale(1.18); }
+  }
+  .liquid-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.75rem;
+    background: #fff;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.9),
+      0 30px 60px -18px rgb(2 6 23 / 0.65),
+      0 60px 110px -40px rgb(79 70 229 / 0.55);
+    animation: liquid-in 0.8s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+  }
+  @keyframes liquid-in {
+    from { opacity: 0; transform: translateY(34px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  /* The blue liquid panel. Desktop: absolute half that sweeps across;
+     the huge asymmetric border-radius makes the S-curve belly. */
+  .liquid-panel {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    background:
+      radial-gradient(34rem 22rem at 22% 18%, rgb(129 140 248 / 0.85), transparent 62%),
+      radial-gradient(26rem 20rem at 88% 92%, rgb(14 165 233 / 0.55), transparent 60%),
+      linear-gradient(150deg, #4338ca 0%, #4f46e5 42%, #2563eb 100%);
+  }
+  .liquid-panel-admin {
+    background:
+      radial-gradient(34rem 22rem at 22% 18%, rgb(192 132 252 / 0.8), transparent 62%),
+      radial-gradient(26rem 20rem at 88% 92%, rgb(124 58 237 / 0.55), transparent 60%),
+      linear-gradient(150deg, #4c1d95 0%, #6d28d9 45%, #7c3aed 100%);
+  }
+  @media (min-width: 1024px) {
+    .liquid-panel {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 54%;
+      z-index: 2;
+      border-radius: 0 58% 42% 0 / 0 62% 38% 0;
+      transition:
+        transform 0.95s cubic-bezier(0.65, 0, 0.25, 1.12),
+        border-radius 0.95s cubic-bezier(0.65, 0, 0.25, 1.12);
+      will-change: transform;
+    }
+    .liquid-card[data-mode='signup'] .liquid-panel {
+      transform: translateX(85.2%);
+      border-radius: 42% 0 0 58% / 38% 0 0 62%;
+    }
+    .liquid-form {
+      width: 50%;
+      transition: margin 0.95s cubic-bezier(0.65, 0, 0.25, 1.12);
+    }
+    .liquid-card[data-mode='login'] .liquid-form,
+    .liquid-card[data-mode='admin'] .liquid-form {
+      margin-left: 50%;
+    }
+    .liquid-card[data-mode='signup'] .liquid-form {
+      margin-left: 0;
+    }
+  }
+  @media (max-width: 1023.5px) {
+    .liquid-panel {
+      border-radius: 0 0 58% 42% / 0 0 34% 26%;
+    }
+  }
+  /* Panel copy crossfades as the panel settles */
+  .liquid-panel-copy {
+    transition: opacity 0.45s ease 0.35s, transform 0.55s cubic-bezier(0.2, 0.8, 0.3, 1.1) 0.35s;
+  }
+  .liquid-copy-off {
+    opacity: 0;
+    transform: translateY(14px);
+    pointer-events: none;
+    transition-delay: 0s;
+  }
+  /* Glossy orbs piled in the panel corner, gently floating */
+  .orb {
+    position: absolute;
+    border-radius: 9999px;
+    background:
+      radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.95), rgb(165 180 252 / 0.55) 34%, rgb(79 70 229 / 0.9) 72%, rgb(49 46 129 / 0.95));
+    box-shadow:
+      inset -8px -12px 22px rgb(30 27 75 / 0.55),
+      inset 4px 6px 12px rgb(255 255 255 / 0.5),
+      0 18px 30px -12px rgb(30 27 75 / 0.65);
+    animation: orb-float 6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes orb-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-11px); }
+  }
+  /* Form fields stagger in top-to-bottom on every mode/view change */
+  .form-stagger > * {
+    animation: field-in 0.55s cubic-bezier(0.2, 0.8, 0.3, 1.08) both;
+  }
+  .form-stagger > *:nth-child(1) { animation-delay: 0.32s; }
+  .form-stagger > *:nth-child(2) { animation-delay: 0.4s; }
+  .form-stagger > *:nth-child(3) { animation-delay: 0.48s; }
+  .form-stagger > *:nth-child(4) { animation-delay: 0.56s; }
+  .form-stagger > *:nth-child(5) { animation-delay: 0.64s; }
+  .form-stagger > *:nth-child(6) { animation-delay: 0.72s; }
+  .form-stagger > *:nth-child(7) { animation-delay: 0.8s; }
+  .form-stagger > *:nth-child(8) { animation-delay: 0.88s; }
+  @keyframes field-in {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Dashboard page-enter: sections/cards fade-slide with stagger,
+     chrome (sidebar/topbar) stays fixed — Code & Chill style. */
+  .page-enter .ss-section,
+  .page-enter .card,
+  .page-enter .stat-card {
+    animation: page-card-in 0.55s cubic-bezier(0.2, 0.8, 0.3, 1.05) both;
+  }
+  .page-enter .ss-section:nth-of-type(2),
+  .page-enter .card:nth-of-type(2) { animation-delay: 0.07s; }
+  .page-enter .ss-section:nth-of-type(3),
+  .page-enter .card:nth-of-type(3) { animation-delay: 0.14s; }
+  .page-enter .ss-section:nth-of-type(4),
+  .page-enter .card:nth-of-type(4) { animation-delay: 0.21s; }
+  .page-enter .ss-section:nth-of-type(5),
+  .page-enter .card:nth-of-type(5) { animation-delay: 0.28s; }
+  .page-enter .ss-tile,
+  .page-enter .card-interactive {
+    animation: page-card-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1.12) both;
+  }
+  .page-enter .ss-tile:nth-child(2),
+  .page-enter .card-interactive:nth-child(2) { animation-delay: 0.08s; }
+  .page-enter .ss-tile:nth-child(3),
+  .page-enter .card-interactive:nth-child(3) { animation-delay: 0.16s; }
+  .page-enter .ss-tile:nth-child(4),
+  .page-enter .card-interactive:nth-child(4) { animation-delay: 0.24s; }
+  .page-enter .ss-tile:nth-child(5),
+  .page-enter .card-interactive:nth-child(5) { animation-delay: 0.32s; }
+  .page-enter .ss-tile:nth-child(6),
+  .page-enter .card-interactive:nth-child(6) { animation-delay: 0.4s; }
+  @keyframes page-card-in {
+    from { opacity: 0; transform: translateY(18px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  /* Chart bars grow from the baseline on entry */
+  .bar-grow {
+    transform-origin: bottom;
+    animation: bar-grow 0.8s cubic-bezier(0.2, 0.8, 0.3, 1.05) both;
+  }
+  @keyframes bar-grow {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+  /* Toast pop */
+  .toast-pop {
+    animation: toast-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.35) both;
+  }
+  @keyframes toast-pop {
+    from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .liquid-card,
+    .liquid-blob,
+    .orb,
+    .form-stagger > *,
+    .page-enter .ss-section,
+    .page-enter .card,
+    .page-enter .stat-card,
+    .page-enter .ss-tile,
+    .page-enter .card-interactive,
+    .bar-grow,
+    .toast-pop {
+      animation: none;
+    }
+    .liquid-panel,
+    .liquid-form,
+    .liquid-panel-copy {
+      transition: none;
+    }
+  }
+}

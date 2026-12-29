@@ -75,6 +75,33 @@ export function useMouse3D() {
   }, [])
 }
 
+
+/** KPI count-up (Round 12 dashboard motion): every [data-count]
+ *  element counts from 0 to its value when `dep` changes (tab switch /
+ *  data load). Non-numeric values are left alone. */
+export function useCountUp(dep: unknown) {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const els = Array.from(document.querySelectorAll<HTMLElement>('[data-count]'))
+    if (!els.length) return
+    let raf = 0
+    const start = performance.now()
+    const DURATION = 950
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / DURATION)
+      const eased = 1 - Math.pow(1 - t, 3)
+      for (const el of els) {
+        const target = Number(el.dataset.count)
+        if (!Number.isFinite(target)) continue
+        el.textContent = Math.round(target * eased).toLocaleString('en-US')
+      }
+      if (t < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [dep])
+}
+
 // ---- Inline SVG icons (professional, no emoji in the nav) -----------------
 function Svg({ d, className = 'h-5 w-5' }: { d: string; className?: string }) {
   return (

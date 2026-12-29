@@ -24,7 +24,7 @@ function BarChart({ data, color, formatLabel }: {
         <div key={d.label} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${d.label}: ${d.value}`}>
           <span className="text-xs font-bold" style={{ color }}>{d.value}</span>
           <div
-            className="w-full max-w-[28px] rounded-t"
+            className="bar-grow w-full max-w-[28px] rounded-t"
             style={{ height: `${Math.max(4, (d.value / max) * 104)}px`, background: color }}
           />
           <span className="truncate text-[10px] text-[var(--adm-text-faint)]">
@@ -49,7 +49,7 @@ function GroupedBarChart({ data }: {
               {(['pending', 'accepted', 'completed', 'cancelled'] as const).map((k) => (
                 <div
                   key={k}
-                  className="w-[9px] rounded-t"
+                  className="bar-grow w-[9px] rounded-t"
                   style={{ height: `${Math.max(3, (d[k] / max) * 118)}px`, background: STATUS_COLORS[k] }}
                 />
               ))}
@@ -123,7 +123,7 @@ export default function AdminAnalytics() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {kpis.map((k) => (
           <div key={k.label} className="stat-card p-4">
-            <div className="pt-1 text-3xl font-extrabold tracking-tight text-[var(--adm-text)]">{k.value}</div>
+            <div className="pt-1 text-3xl font-extrabold tracking-tight text-[var(--adm-text)]" data-count={typeof k.value === 'number' ? k.value : undefined}>{k.value}</div>
             <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--adm-text-faint)]">{k.label}</div>
             <div className="mt-1 text-xs text-[var(--adm-text-dim)]">{k.sub}</div>
           </div>

@@ -11,7 +11,7 @@ import ProfileModal from './components/ProfileModal'
 import CallView from './components/CallView'
 import { CallManager } from './call'
 import type { CallState } from './call'
-import { Avatar, IconBell, IconBook, IconCalendar, IconChart, IconChat, IconCheckSquare, IconDownload, IconFlag, IconGrid, IconKey, IconList, IconLogout, IconMegaphone, IconSearch, IconSettings, IconShield, IconSpark, IconStar, IconTrendingUp, IconUser, IconUsers, LogoMark, useMouse3D } from './components/ui'
+import { Avatar, IconBell, IconBook, IconCalendar, IconChart, IconChat, IconCheckSquare, IconDownload, IconFlag, IconGrid, IconKey, IconList, IconLogout, IconMegaphone, IconSearch, IconSettings, IconShield, IconSpark, IconStar, IconTrendingUp, IconUser, IconUsers, LogoMark, useCountUp, useMouse3D } from './components/ui'
 import {
   api,
   ApiError,
@@ -606,6 +606,8 @@ export default function App() {
     if (!isAdminView) return
     api.getAdminAnnouncements().then((a) => setAnnouncementCount(a.length)).catch(() => undefined)
   }, [isAdminView])
+  // Round 12: KPI numbers count up on every tab/page entry.
+  useCountUp(`${tab}-${adminTab}-${isAdminView}`)
 
   const menuItemCls = `flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm font-semibold focus:outline-none ${
     isAdminView ? 'hover:bg-violet-50 focus:bg-violet-50' : 'hover:bg-slate-100 focus:bg-slate-100'
@@ -845,7 +847,7 @@ export default function App() {
             main area is the reference's light canvas with section cards
             starting immediately (no page title — the bands carry the
             titles, exactly like the screenshot). */}
-        <main className={`min-w-0 flex-1 ${isAdminView ? 'admin-console' : 'px-4 py-4 pb-24 md:px-5 md:py-5 md:pb-10'}`}>
+        <main key={`${tab}-${adminTab}`} className={`page-enter min-w-0 flex-1 ${isAdminView ? 'admin-console' : 'px-4 py-4 pb-24 md:px-5 md:py-5 md:pb-10'}`}>
           {/* Mobile admin: the desktop sidebar's "Back to student app"
               button is hidden below the md breakpoint, so without this
               there is no visible way back from the console on a phone. */}
@@ -859,7 +861,7 @@ export default function App() {
             </button>
           )}
           {toast && (
-            <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">
+            <div role="status" className="toast-pop mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">
               {toast}
             </div>
           )}
