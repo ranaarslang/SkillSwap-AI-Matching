@@ -503,7 +503,7 @@ export default function ChatHub(props: Props) {
       </SectionCard>
 
       {/* My sessions */}
-      <SectionCard tone="green" icon={<IconCalendar className="h-5 w-5 shrink-0" />} title="My sessions" count={mySessions.length}>
+      <SectionCard id="my-sessions" tone="green" icon={<IconCalendar className="h-5 w-5 shrink-0" />} title="My sessions" count={mySessions.length}>
         {sessionActionError && (
           <div role="alert" className="mb-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">{sessionActionError}</div>
         )}

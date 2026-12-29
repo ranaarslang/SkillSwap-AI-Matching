@@ -270,6 +270,7 @@ export function SectionCard({
   count,
   children,
   collapsible = true,
+  id,
 }: {
   tone: SectionTone
   icon?: React.ReactNode
@@ -277,10 +278,11 @@ export function SectionCard({
   count?: number
   children: React.ReactNode
   collapsible?: boolean
+  id?: string
 }) {
   const [open, setOpen] = useState(true)
   return (
-    <section className={SECTION_TONE_CLS[tone]}>
+    <section id={id} className={SECTION_TONE_CLS[tone]}>
       <div className="ss-section-head">
         {icon}
         <h2 className="flex-1">{title}</h2>

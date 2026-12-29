@@ -217,6 +217,10 @@ export default function App() {
   const [authed, setAuthed] = useState<boolean>(() => !!getAccessToken())
   const [adminLogin, setAdminLogin] = useState<boolean>(() => window.location.hash === '#/admin-login')
   const [tab, setTab] = useState<Tab>('dashboard')
+  // Which sidebar entry owns the highlight when two entries share one tab
+  // (Chat & Scheduler Hub and My Sessions both open the chat tab).
+  const [navFocus, setNavFocus] = useState<string | null>(null)
+  const goTab = (t: Tab) => { setNavFocus(null); setTab(t) }
   const [searchQuery, setSearchQuery] = useState('')
   const [profile, setProfile] = useState<Profile | null>(null)
   const [matches, setMatches] = useState<MatchProfile[]>([])
@@ -537,22 +541,26 @@ export default function App() {
     {
       heading: 'Dashboard',
       items: [
-        { id: 'dashboard', label: 'AI Match Dashboard', Icon: IconSpark, onClick: () => setTab('dashboard'), active: tab === 'dashboard' },
-        { id: 'profile', label: 'My Skill Account', Icon: IconUser, onClick: () => setTab('profile'), active: tab === 'profile' },
+        { id: 'dashboard', label: 'AI Match Dashboard', Icon: IconSpark, onClick: () => goTab('dashboard'), active: tab === 'dashboard' },
+        { id: 'profile', label: 'My Skill Account', Icon: IconUser, onClick: () => goTab('profile'), active: tab === 'profile' },
       ],
     },
     {
       heading: 'Connect',
       items: [
-        { id: 'chat', label: 'Chat & Scheduler Hub', Icon: IconChat, onClick: () => setTab('chat'), active: tab === 'chat', badge: unreadTotal },
+        { id: 'chat', label: 'Chat & Scheduler Hub', Icon: IconChat, onClick: () => goTab('chat'), active: tab === 'chat' && navFocus !== 'sessions', badge: unreadTotal },
         { id: 'find', label: 'Find People', Icon: IconSearch, onClick: focusSidebarSearch, accent: 'green' },
       ],
     },
     {
       heading: 'Grow',
       items: [
-        { id: 'feedback', label: 'Session Feedback Hub', Icon: IconStar, onClick: () => setTab('feedback'), active: tab === 'feedback' },
-        { id: 'sessions', label: 'My Sessions', Icon: IconCalendar, onClick: () => setTab('chat') },
+        { id: 'feedback', label: 'Session Feedback Hub', Icon: IconStar, onClick: () => goTab('feedback'), active: tab === 'feedback' },
+        { id: 'sessions', label: 'My Sessions', Icon: IconCalendar, active: tab === 'chat' && navFocus === 'sessions', onClick: () => {
+          setTab('chat')
+          setNavFocus('sessions')
+          window.setTimeout(() => document.getElementById('my-sessions')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350)
+        } },
       ],
     },
     {
@@ -565,7 +573,7 @@ export default function App() {
         // (the student view has no top header to carry a switcher).
         // Non-staff students never see this row.
         ...(user?.is_staff
-          ? [{ id: 'admin', label: 'Admin Console', Icon: IconShield, onClick: () => setTab('admin'), active: tab === 'admin' } as StudentNavItem]
+          ? [{ id: 'admin', label: 'Admin Console', Icon: IconShield, onClick: () => goTab('admin'), active: tab === 'admin' } as StudentNavItem]
           : []),
         { id: 'change-password', label: 'Change Password', Icon: IconKey, onClick: openChangePassword },
         { id: 'logout', label: 'Log out', Icon: IconLogout, onClick: () => void handleLogout(), accent: 'red' },
@@ -1053,7 +1061,7 @@ export default function App() {
           {visibleTabs.map((t) => (
             <li key={t.id}>
               <button
-                onClick={() => setTab(t.id)}
+                onClick={() => goTab(t.id)}
                 aria-current={tab === t.id ? 'page' : undefined}
                 className={`relative flex w-full flex-col items-center gap-0.5 py-3 text-[11px] font-semibold ${
                   tab === t.id ? 'text-white' : 'text-slate-400'
